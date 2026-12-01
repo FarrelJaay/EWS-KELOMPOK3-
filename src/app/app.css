@@ -338,6 +338,44 @@
   color: var(--text-primary);
 }
 
+/* === Active Alerts & Broadcast (Diperkaya Warna & Aset Ikon) === */
+.alerts-card {
+  border-top: 3px solid #dc2626;
+  background: linear-gradient(180deg, #fffafa 0%, #ffffff 54px);
+}
+
+.alerts-card-header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.alerts-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.alerts-header-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #fee2e2;
+  color: #b91c1c;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.alerts-count-pill {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
 .alert-list,
 .report-list {
   display: flex;
@@ -347,12 +385,121 @@
 
 .alert-row {
   border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-left: 4px solid #64748b;
+  border-radius: 10px;
+  padding: 11px 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.alert-row:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.alert-row--erupsi {
+  border-left-color: #dc2626;
+  background-color: #fff7f7;
+}
+
+.alert-row--lahar {
+  border-left-color: #ea580c;
+  background-color: #fffaf5;
+}
+
+.alert-row--kekeringan {
+  border-left-color: #0284c7;
+  background-color: #f4faff;
+}
+
+.alert-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.alert-hazard-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alert-row--erupsi .alert-hazard-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.alert-row--lahar .alert-hazard-icon {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.alert-row--kekeringan .alert-hazard-icon {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.alert-content {
+  min-width: 0;
+}
+
+.alert-meta-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.alert-meta-top .badge {
+  margin-bottom: 0;
+}
+
+.hazard-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #334155;
+}
+
+.btn-broadcast {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-broadcast--urgent {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.btn-broadcast--sent {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
 }
 
 .badge {

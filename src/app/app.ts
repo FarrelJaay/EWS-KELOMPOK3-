@@ -5,6 +5,7 @@ import { HazardMapComponent } from './features/dashboard/hazard-map/hazard-map.c
 export interface AlertItem {
   id: number;
   level: 'Warning' | 'Info';
+  hazardType: 'Erupsi' | 'Lahar' | 'Kekeringan';
   title: string;
   time: string;
   statusTag: string;
@@ -49,7 +50,6 @@ export class App {
   newReportHazard: 'Erupsi' | 'Lahar' | 'Kekeringan' = 'Lahar';
   newReportNotes = '';
 
-  // Chatbot AI Disaster Assistant
   isChatbotOpen = true;
   chatInput = '';
   chatMessages: ChatMessage[] = [
@@ -63,6 +63,7 @@ export class App {
     {
       id: 1,
       level: 'Warning',
+      hazardType: 'Lahar',
       title: 'Potensi Lahar Dingin (DAS Besuk Kobokan)',
       time: 'Hari ini • Pemantauan Curah Hujan Hulu',
       statusTag: 'Pantau',
@@ -70,6 +71,7 @@ export class App {
     {
       id: 2,
       level: 'Info',
+      hazardType: 'Kekeringan',
       title: 'Penyaluran Air Bersih Wilayah Terdampak Kekeringan',
       time: 'Update Posko • Kec. Candipuro & Pasrujambe',
       statusTag: 'Aktif',
@@ -99,9 +101,16 @@ export class App {
     this.isEmergencyTriggered = !this.isEmergencyTriggered;
     if (this.isEmergencyTriggered) {
       this.generalAlertStatus = 'AWAS';
+      const mappedHazard: 'Erupsi' | 'Lahar' | 'Kekeringan' =
+        this.selectedEventType === 'Lahar'
+          ? 'Lahar'
+          : this.selectedEventType === 'Kekeringan'
+            ? 'Kekeringan'
+            : 'Erupsi';
       this.activeAlerts.unshift({
         id: Date.now(),
         level: 'Warning',
+        hazardType: mappedHazard,
         title: `DARURAT (${this.selectedEventType.toUpperCase()}) - Siaran Peringatan Dipicu`,
         time: 'Baru saja • Automated Emergency Broadcast',
         statusTag: 'AWAS',
