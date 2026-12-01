@@ -110,47 +110,9 @@
             </div>
           </div>
 
-          <!-- Area Peta (Siap dihubungkan dengan Leaflet.js) -->
+          <!-- Area Peta Leaflet -->
           <div class="map-canvas">
-            <div class="map-legend">
-              <div class="legend-title">Spatial Hazard Legend</div>
-              @if (selectedMapLayer === 'SEMUA' || selectedMapLayer === 'ERUPSI_LAHAR') {
-                <div class="legend-item">
-                  <span class="dot dot-red"></span> KRB Semeru & DAS Besuk Kobokan
-                </div>
-              }
-              @if (selectedMapLayer === 'SEMUA' || selectedMapLayer === 'KEKERINGAN') {
-                <div class="legend-item">
-                  <span class="dot dot-amber"></span> Zona Rawan Kekeringan / Krisis Air
-                </div>
-              }
-              @if (selectedMapLayer === 'SEMUA' || selectedMapLayer === 'EVAKUASI') {
-                <div class="legend-item">
-                  <span class="dot dot-blue"></span> Posko Evakuasi & Tangki Air Bersih
-                </div>
-              }
-            </div>
-
-            <div class="map-markers-preview">
-              @if (selectedMapLayer === 'SEMUA' || selectedMapLayer === 'ERUPSI_LAHAR') {
-                <div class="zone-box zone-semeru">
-                  <strong>G. Semeru & DAS Besuk Kobokan</strong>
-                  <span>Pemantauan Erupsi & Lahar Dingin</span>
-                </div>
-              }
-              @if (selectedMapLayer === 'SEMUA' || selectedMapLayer === 'KEKERINGAN') {
-                <div class="zone-box zone-drought">
-                  <strong>Zona Kekeringan</strong>
-                  <span>Pasokan Air Bersih Kecamatan Terdampak</span>
-                </div>
-              }
-              @if (selectedMapLayer === 'SEMUA' || selectedMapLayer === 'EVAKUASI') {
-                <div class="zone-box zone-posko">
-                  <strong>Posko Evakuasi & Tangki Air</strong>
-                  <span>Titik Aman & Distribusi Logistik</span>
-                </div>
-              }
-            </div>
+            <app-hazard-map />
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
+import { HazardMapComponent } from './features/dashboard/hazard-map/hazard-map.component';
 export interface AlertItem {
   id: number;
   level: 'Warning' | 'Info';
@@ -26,7 +26,7 @@ export interface ChatMessage {
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, HazardMapComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

@@ -225,14 +225,12 @@
 }
 
 .map-canvas {
-  min-height: 330px;
+  width: 100%;
+  min-height: 520px;
   border-radius: 10px;
   border: 1px solid var(--border-color);
-  background: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 55%, #fef3c7 100%);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  overflow: hidden;
+  position: relative;
 }
 
 .map-legend {
