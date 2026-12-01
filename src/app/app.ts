@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, of, timeout } from 'rxjs';
 import { HazardMapComponent } from './features/dashboard/hazard-map/hazard-map.component';
@@ -35,7 +35,7 @@ export interface ChatMessage {
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class App {
+export class App implements OnDestroy {
   private http = inject(HttpClient, { optional: true });
   private cdr = inject(ChangeDetectorRef);
   private readonly REPORT_API_URL = 'http://localhost:8080/api/reports';
@@ -45,6 +45,13 @@ export class App {
   generalAlertStatus: 'NORMAL' | 'WASPADA' | 'SIAGA' | 'AWAS' = 'NORMAL';
   droughtAlertStatus: 'Normal' | 'Waspada' | 'Kritis' = 'Waspada';
   isEmergencyTriggered = false;
+  isSirenMuted = false;
+  isSidebarHidden = false;
+
+  private audioCtx: AudioContext | null = null;
+  private sirenOscillator: OscillatorNode | null = null;
+  private sirenLfo: OscillatorNode | null = null;
+  private sirenGain: GainNode | null = null;
 
   // Kontrol peta & panel simulasi operator
   selectedMapLayer: 'SEMUA' | 'ERUPSI_LAHAR' | 'KEKERINGAN' | 'EVAKUASI' = 'SEMUA';
@@ -108,10 +115,27 @@ export class App {
     },
   ];
 
-  triggerEmergencyAlert(): void {
+  ngOnDestroy(): void {
+    this.stopSiren();
+  }
+  toggleSidebar(): void {
+    this.isSidebarHidden = !this.isSidebarHidden;
+    this.cdr.detectChanges();
+
+    // Paksa peta Leaflet menyesuaikan ukuran layar setelah sidebar bergeser
+    setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    }, 280);
+  }
+
+ triggerEmergencyAlert(): void {
     this.isEmergencyTriggered = !this.isEmergencyTriggered;
     if (this.isEmergencyTriggered) {
       this.generalAlertStatus = 'AWAS';
+      this.startSiren(); // <-- Otomatis bunyikan sirine saat darurat dipicu
+
       const mappedHazard: 'Erupsi' | 'Lahar' | 'Kekeringan' =
         this.selectedEventType === 'Lahar'
           ? 'Lahar'
@@ -128,6 +152,75 @@ export class App {
       });
     } else {
       this.generalAlertStatus = 'NORMAL';
+      this.stopSiren(); // <-- Otomatis matikan sirine saat status darurat dimatikan
+    }
+    this.cdr.detectChanges();
+  }
+
+  toggleSirenMute(): void {
+    this.isSirenMuted = !this.isSirenMuted;
+    if (this.sirenGain && this.audioCtx) {
+      this.sirenGain.gain.setValueAtTime(
+        this.isSirenMuted ? 0 : 0.22,
+        this.audioCtx.currentTime
+      );
+    }
+    this.cdr.detectChanges();
+  }
+
+  private startSiren(): void {
+    if (typeof window === 'undefined') return;
+    this.stopSiren();
+    this.isSirenMuted = false;
+
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    this.audioCtx = new AudioCtx();
+    const osc = this.audioCtx.createOscillator();
+    const lfo = this.audioCtx.createOscillator();
+    const lfoGain = this.audioCtx.createGain();
+    const masterGain = this.audioCtx.createGain();
+
+    // Pola gelombang sirine peringatan dini (frekuensi naik-turun otomatis)
+    osc.type = 'sawtooth';
+    osc.frequency.value = 660;
+
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.45; // Kecepatan naik-turun sirine
+    lfoGain.gain.value = 240;   // Rentang nada (420Hz - 900Hz)
+    masterGain.gain.value = 0.22; // Volume sirine
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    osc.connect(masterGain);
+    masterGain.connect(this.audioCtx.destination);
+
+    osc.start();
+    lfo.start();
+
+    this.sirenOscillator = osc;
+    this.sirenLfo = lfo;
+    this.sirenGain = masterGain;
+  }
+
+  private stopSiren(): void {
+    try {
+      this.sirenOscillator?.stop();
+      this.sirenOscillator?.disconnect();
+      this.sirenLfo?.stop();
+      this.sirenLfo?.disconnect();
+      this.sirenGain?.disconnect();
+      if (this.audioCtx && this.audioCtx.state !== 'closed') {
+        this.audioCtx.close();
+      }
+    } catch {
+      // Abaikan jika node audio sudah berhenti
+    } finally {
+      this.sirenOscillator = null;
+      this.sirenLfo = null;
+      this.sirenGain = null;
+      this.audioCtx = null;
     }
   }
 

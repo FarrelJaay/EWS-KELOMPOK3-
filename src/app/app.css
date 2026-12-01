@@ -757,8 +757,9 @@
   .sidebar-footer {
     display: none;
   }
+}
 
-  /* Thumbnail foto laporan di daftar Citizen Crowd-Source Reports */
+/* Thumbnail foto laporan di daftar Citizen Crowd-Source Reports */
 .report-thumb-img {
   width: 64px;
   height: 64px;
@@ -837,4 +838,75 @@
   font-size: 11px;
   margin-top: 4px;
 }
+
+/* Efek banner darurat berkedip saat Trigger Emergency Alert aktif */
+@keyframes emergencyBlink {
+  0%,
+  100% {
+    background-color: #dc2626;
+    color: #ffffff;
+  }
+  50% {
+    background-color: #991b1b;
+    color: #ffffff;
+  }
+}
+
+.emergency-banner-active {
+  animation: emergencyBlink 1s infinite;
+  font-weight: 700;
+}
+
+/* === Hide / Show Sidebar Biru ke Samping === */
+.sidebar {
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    width 0.25s ease,
+    padding 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.app-shell.sidebar-hidden .sidebar {
+  width: 0 !important;
+  min-width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.header-left-with-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-toggle-sidebar {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background-color: #f8fafc;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.btn-toggle-sidebar:hover {
+  background-color: #e2e8f0;
+}
+
+@media (max-width: 720px) {
+  .app-shell.sidebar-hidden .sidebar {
+    width: 100% !important;
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
 }

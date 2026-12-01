@@ -1,4 +1,4 @@
-<div class="app-shell">
+<div class="app-shell" [class.sidebar-hidden]="isSidebarHidden">
   <!-- Sidebar Navigasi -->
   <aside class="sidebar">
     <div class="brand-box">
@@ -25,23 +25,39 @@
   <!-- Area Konten Utama -->
   <div class="main-wrapper" id="dashboard-top">
     <!-- Banner Darurat saat Trigger Aktif -->
-    @if (isEmergencyTriggered) {
+      @if (isEmergencyTriggered) {
       <div class="emergency-banner emergency-banner-active">
         <span
-          >PERINGATAN DARURAT AKTIF: {{ selectedEventType.toUpperCase() }} — AUTOMATED EMERGENCY
+          >🚨 PERINGATAN DARURAT AKTIF: {{ selectedEventType.toUpperCase() }} — AUTOMATED EMERGENCY
           BROADCAST DIPICU</span
         >
-        <button type="button" class="btn-light-sm" (click)="triggerEmergencyAlert()">
-          Matikan Status Darurat
-        </button>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button type="button" class="btn-light-sm" (click)="toggleSirenMute()">
+            {{ isSirenMuted ? '🔇 Nyalakan Sirine' : '🔊 Bisukan Sirine' }}
+          </button>
+          <button type="button" class="btn-light-sm" (click)="triggerEmergencyAlert()">
+            Matikan Status Darurat
+          </button>
+        </div>
       </div>
     }
 
     <!-- Global Header -->
     <header class="global-header">
-      <div class="header-left">
-        <h1>LUMAJANG-RESILIENT</h1>
-        <p>Integrated Multi-Hazard Early Warning System & Automated Emergency Broadcast</p>
+      <div class="header-left header-left-with-toggle">
+        <button
+          type="button"
+          class="btn-toggle-sidebar"
+          (click)="toggleSidebar()"
+          [title]="isSidebarHidden ? 'Tampilkan Menu' : 'Sembunyikan Menu'"
+          aria-label="Toggle Menu Samping"
+        >
+          {{ isSidebarHidden ? '☰' : '«' }}
+        </button>
+        <div>
+          <h1>LUMAJANG-RESILIENT</h1>
+          <p>Integrated Multi-Hazard Early Warning System & Automated Emergency Broadcast</p>
+        </div>
       </div>
 
       <div class="header-statuses">
