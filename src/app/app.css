@@ -757,4 +757,84 @@
   .sidebar-footer {
     display: none;
   }
+
+  /* Thumbnail foto laporan di daftar Citizen Crowd-Source Reports */
+.report-thumb-img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  border: 1px solid #cbd5e1;
+}
+
+/* Area tombol upload & preview di form Kirim Laporan Lapangan */
+.upload-field-wrap {
+  margin: 8px 0;
+}
+
+.btn-pick-photo {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px dashed #93c5fd;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-pick-photo:hover {
+  background: #dbeafe;
+}
+
+.photo-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.photo-preview-bar img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.photo-preview-bar span {
+  flex: 1;
+  font-size: 11px;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-preview-bar button {
+  background: #fee2e2;
+  color: #dc2626;
+  border: none;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.upload-err {
+  display: block;
+  color: #dc2626;
+  font-size: 11px;
+  margin-top: 4px;
+}
 }

@@ -1,7 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { catchError, of, timeout } from 'rxjs';
 import { HazardMapComponent } from './features/dashboard/hazard-map/hazard-map.component';
+
 export interface AlertItem {
   id: number;
   level: 'Warning' | 'Info';
@@ -18,6 +21,7 @@ export interface CitizenReportItem {
   hazardType: 'Erupsi' | 'Lahar' | 'Kekeringan';
   aiVerified: boolean;
   imageLabel: string;
+  photoUrl?: string;
 }
 
 export interface ChatMessage {
@@ -32,6 +36,9 @@ export interface ChatMessage {
   styleUrl: './app.css',
 })
 export class App {
+  private http = inject(HttpClient, { optional: true });
+  private cdr = inject(ChangeDetectorRef);
+  private readonly REPORT_API_URL = 'http://localhost:8080/api/reports';
   protected readonly title = signal('LUMAJANG-RESILIENT');
 
   // Status kebencanaan sesuai konsep laporan PBL
@@ -49,6 +56,10 @@ export class App {
   newReportLocation = '';
   newReportHazard: 'Erupsi' | 'Lahar' | 'Kekeringan' = 'Lahar';
   newReportNotes = '';
+  selectedReportFile: File | null = null;
+  reportImagePreview: string | null = null;
+  reportUploadError = '';
+  isSubmittingReport = false;
 
   isChatbotOpen = true;
   chatInput = '';
@@ -124,20 +135,107 @@ export class App {
     alert.statusTag = 'Terkirim';
   }
 
+  onReportFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.reportUploadError = '';
+
+    if (!input.files || input.files.length === 0) return;
+
+    const file = input.files[0];
+    if (!file.type.startsWith('image/')) {
+      this.reportUploadError = 'File harus berupa gambar (JPG/PNG/WEBP).';
+      this.clearReportFile();
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      this.reportUploadError = 'Ukuran maksimal gambar 10MB.';
+      this.clearReportFile();
+      return;
+    }
+
+    this.selectedReportFile = file;
+    this.reportImagePreview = URL.createObjectURL(file);
+    input.value = '';
+    this.cdr.detectChanges();
+  }
+
+  clearReportFile(): void {
+    if (this.reportImagePreview) {
+      URL.revokeObjectURL(this.reportImagePreview);
+    }
+    this.selectedReportFile = null;
+    this.reportImagePreview = null;
+    this.cdr.detectChanges();
+  }
+
   submitCrowdReport(): void {
-    if (!this.newReportLocation.trim()) return;
+    if (!this.newReportLocation.trim()) {
+      this.reportUploadError = 'Isi lokasi kejadian terlebih dahulu.';
+      return;
+    }
 
-    this.crowdReports.unshift({
-      id: Date.now(),
-      title: this.newReportNotes.trim() || `Laporan Kejadian ${this.newReportHazard}`,
-      location: this.newReportLocation.trim(),
-      hazardType: this.newReportHazard,
-      aiVerified: true,
-      imageLabel: `Lampiran ${this.newReportHazard}`,
-    });
+    const locationText = this.newReportLocation.trim();
+    const hazardValue = this.newReportHazard;
+    const noteText = this.newReportNotes.trim() || `Laporan Kejadian ${hazardValue}`;
+    const photoPreviewUrl = this.reportImagePreview ?? undefined;
+    const fileToSend = this.selectedReportFile;
+    const fileLabel = fileToSend ? fileToSend.name : `Lampiran ${hazardValue}`;
+    const tempId = Date.now();
 
+    // 1. Langsung tampilkan di Citizen Crowd-Source Reports detik ini juga
+    this.crowdReports = [
+      {
+        id: tempId,
+        title: noteText,
+        location: locationText,
+        hazardType: hazardValue,
+        aiVerified: true,
+        imageLabel: fileLabel,
+        photoUrl: photoPreviewUrl,
+      },
+      ...this.crowdReports,
+    ];
+
+    // 2. Langsung reset form & tutup preview foto tanpa klik Hapus
     this.newReportLocation = '';
     this.newReportNotes = '';
+    this.selectedReportFile = null;
+    this.reportImagePreview = null;
+    this.reportUploadError = '';
+    this.isSubmittingReport = false;
+    this.cdr.detectChanges();
+
+    // 3. Kirim ke Back-End Spring Boot di latar belakang
+    if (this.http) {
+      const formData = new FormData();
+      formData.append('location', locationText);
+      formData.append('hazardType', hazardValue);
+      formData.append('description', noteText);
+      if (fileToSend) {
+        formData.append('photo', fileToSend, fileToSend.name);
+      }
+
+      this.http
+        .post<any>(this.REPORT_API_URL, formData)
+        .pipe(
+          timeout(3000),
+          catchError(() => of(null))
+        )
+        .subscribe((res) => {
+          if (res?.photoUrl) {
+            const serverPhoto =
+              res.photoUrl.startsWith('data:') || res.photoUrl.startsWith('http')
+                ? res.photoUrl
+                : `http://localhost:8080${res.photoUrl}`;
+
+            this.crowdReports = this.crowdReports.map((item) =>
+              item.id === tempId ? { ...item, id: res.id || tempId, photoUrl: serverPhoto } : item
+            );
+            this.cdr.detectChanges();
+          }
+        });
+    }
   }
 
   sendChatMessage(customQuestion?: string): void {

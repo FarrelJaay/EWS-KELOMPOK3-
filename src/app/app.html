@@ -279,7 +279,7 @@
           </div>
         </div>
         <!-- Citizen Crowd-Source Reports -->
-        <div class="card" id="reports-panel">
+       <div class="card" id="reports-panel">
           <div class="card-header">
             <h2>Citizen Crowd-Source Reports</h2>
           </div>
@@ -287,7 +287,18 @@
           <div class="report-list">
             @for (rep of crowdReports; track rep.id) {
               <div class="report-item">
-                <div class="report-thumb">{{ rep.imageLabel }}</div>
+                <!-- Tampilkan foto jika ada hasil upload, jika belum tampilkan kotak teks bawaan -->
+                @if (rep.photoUrl) {
+                  <img
+                    [src]="rep.photoUrl"
+                    [alt]="rep.title"
+                    class="report-thumb-img"
+                    style="width: 64px; height: 64px; min-width: 64px; max-width: 64px; object-fit: cover; border-radius: 8px; flex-shrink: 0;"
+                  />
+                } @else {
+                  <div class="report-thumb">{{ rep.imageLabel }}</div>
+                }
+
                 <div class="report-body">
                   <div class="report-top">
                     <span class="tag-hazard">{{ rep.hazardType }}</span>
@@ -325,12 +336,51 @@
                 name="reportNotes"
               />
             </div>
-            <button type="submit" class="btn-primary-sm">Kirim Laporan</button>
+
+            <!-- TAMBAHAN: UPLOAD FOTO / FILE LAPANGAN -->
+            <div class="upload-field-wrap">
+              <input
+                type="file"
+                id="reportPhotoInput"
+                accept="image/*"
+                capture="environment"
+                (change)="onReportFileSelected($event)"
+                hidden
+              />
+
+              @if (!reportImagePreview) {
+                <label for="reportPhotoInput" class="btn-pick-photo">
+                  📷 Lampirkan Foto / Ambil Gambar Lapangan
+                </label>
+              } @else {
+               <div
+                  class="photo-preview-bar"
+                  style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;"
+                >
+                  <img
+                    [src]="reportImagePreview"
+                    alt="Preview Foto"
+                    style="width: 36px; height: 36px; min-width: 36px; max-width: 36px; object-fit: cover; border-radius: 4px; flex-shrink: 0;"
+                  />
+                  <span style="flex: 1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                    {{ selectedReportFile?.name }}
+                  </span>
+                  <button type="button" (click)="clearReportFile()">Hapus</button>
+                </div>
+              }
+
+              @if (reportUploadError) {
+                <small class="upload-err">{{ reportUploadError }}</small>
+              }
+            </div>
+
+            <button type="submit" class="btn-primary-sm" [disabled]="isSubmittingReport">
+              {{ isSubmittingReport ? 'Mengirim...' : 'Kirim Laporan' }}
+            </button>
           </form>
         </div>
-      </aside>
-    </main>
-
+        </aside>  <!-- <--- TAMBAHKAN INI -->
+    </main>     <!-- <--- TAMBAHKAN INI -->
     <!-- Widget AI Disaster Assistant -->
     <div class="chatbot-container">
       @if (isChatbotOpen) {
