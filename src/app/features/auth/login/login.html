@@ -1,0 +1,28 @@
+<div class="login-container">
+  <h2>Masuk — Lumajang Resilient</h2>
+
+  <form (ngSubmit)="onSubmit()">
+    <div>
+      <label for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        name="email"
+        [(ngModel)]="email"
+        placeholder="contoh@email.com"
+        required
+      />
+    </div>
+
+    <div>
+      <label for="kataSandi">Kata Sandi</label>
+      <input id="kataSandi" type="password" name="kataSandi" [(ngModel)]="kataSandi" required />
+    </div>
+
+    <p *ngIf="errorMsg">{{ errorMsg }}</p>
+
+    <button type="submit" [disabled]="loading">
+      {{ loading ? 'Memproses...' : 'Masuk' }}
+    </button>
+  </form>
+</div>
