@@ -19,11 +19,21 @@
   right: 12px;
   z-index: 1000;
   background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #cbd5e1;
   padding: 12px;
   border-radius: 8px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
   font-size: 12px;
-  width: 240px;
+  width: 248px;
+}
+
+.layer-control-panel h4 {
+  margin: 0 0 8px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
 }
 
 .layer-control-panel label {
@@ -32,4 +42,41 @@
   gap: 8px;
   margin-bottom: 6px;
   cursor: pointer;
+}
+
+.layer-control-panel label:last-child {
+  margin-bottom: 0;
+}
+
+.legend-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.swatch-eruption {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background-color: #ef4444;
+}
+
+.swatch-drought {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background-color: #f59e0b;
+}
+
+.swatch-facilities {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #16a34a;
+}
+
+.swatch-route {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background-color: #047857;
 }
