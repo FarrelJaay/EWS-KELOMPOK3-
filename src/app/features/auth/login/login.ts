@@ -1,14 +1,15 @@
-import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../core/services/auth';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './login.html',
+  styleUrl: './login.css',
 })
 export class Login {
   private auth = inject(Auth);
@@ -16,21 +17,26 @@ export class Login {
 
   email = '';
   kataSandi = '';
-  loading = false;
-  errorMsg = '';
+  isLoading = false;
+  errorMessage = '';
 
   onSubmit(): void {
-    this.errorMsg = '';
-    this.loading = true;
+    if (!this.email.trim() || !this.kataSandi.trim()) {
+      this.errorMessage = 'Email dan kata sandi wajib diisi.';
+      return;
+    }
 
-    this.auth.login(this.email, this.kataSandi).subscribe({
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.auth.login(this.email.trim(), this.kataSandi).subscribe({
       next: () => {
-        this.loading = false;
+        this.isLoading = false;
         this.router.navigate(['/']);
       },
-      error: () => {
-        this.loading = false;
-        this.errorMsg = 'Email atau kata sandi tidak valid.';
+      error: (err) => {
+        this.isLoading = false;
+        this.errorMessage = err?.error?.message || 'Login gagal. Periksa email dan kata sandi.';
       },
     });
   }

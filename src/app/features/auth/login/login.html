@@ -1,28 +1,127 @@
-<div class="login-container">
-  <h2>Masuk — Lumajang Resilient</h2>
-
-  <form (ngSubmit)="onSubmit()">
-    <div>
-      <label for="email">Email</label>
-      <input
-        id="email"
-        type="email"
-        name="email"
-        [(ngModel)]="email"
-        placeholder="contoh@email.com"
-        required
-      />
+<div
+  style="
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0f172a;
+    padding: 16px;
+  "
+>
+  <div
+    style="
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    "
+  >
+    <div style="margin-bottom: 20px">
+      <h2 style="margin: 0 0 4px; color: #0f172a">Masuk ke LUMAJANG-RESILIENT</h2>
+      <p style="margin: 0; font-size: 13px; color: #64748b">
+        Sistem Peringatan Dini & Pelaporan Kebencanaan Kab. Lumajang
+      </p>
     </div>
 
-    <div>
-      <label for="kataSandi">Kata Sandi</label>
-      <input id="kataSandi" type="password" name="kataSandi" [(ngModel)]="kataSandi" required />
+    @if (errorMessage) {
+      <div
+        style="
+          background: #fee2e2;
+          color: #b91c1c;
+          padding: 10px 12px;
+          border-radius: 8px;
+          font-size: 13px;
+          margin-bottom: 14px;
+        "
+      >
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form (ngSubmit)="onSubmit()" style="display: flex; flex-direction: column; gap: 14px">
+      <div>
+        <label
+          for="email"
+          style="
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #334155;
+          "
+        >
+          Email
+        </label>
+        <input
+          id="email"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="nama@email.com"
+          required
+          style="
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-sizing: border-box;
+          "
+        />
+      </div>
+
+      <div>
+        <label
+          for="kataSandi"
+          style="
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #334155;
+          "
+        >
+          Kata Sandi
+        </label>
+        <input
+          id="kataSandi"
+          type="password"
+          name="kataSandi"
+          [(ngModel)]="kataSandi"
+          placeholder="••••••••"
+          required
+          style="
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-sizing: border-box;
+          "
+        />
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="isLoading"
+        style="
+          padding: 11px;
+          background: #dc2626;
+          color: #ffffff;
+          border: none;
+          border-radius: 8px;
+          font-weight: 600;
+          cursor: pointer;
+        "
+      >
+        {{ isLoading ? 'Memproses...' : 'Masuk' }}
+      </button>
+    </form>
+
+    <div style="margin-top: 16px; text-align: center">
+      <a routerLink="/" style="font-size: 13px; color: #2563eb; text-decoration: none">
+        ← Kembali ke Dashboard Publik
+      </a>
     </div>
-
-    <p *ngIf="errorMsg">{{ errorMsg }}</p>
-
-    <button type="submit" [disabled]="loading">
-      {{ loading ? 'Memproses...' : 'Masuk' }}
-    </button>
-  </form>
+  </div>
 </div>

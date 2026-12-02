@@ -10,6 +10,13 @@ export interface Pengguna {
   dibuatPada?: string;
 }
 
+export interface RegisterRequest {
+  nama: string;
+  email: string;
+  kataSandi: string;
+  nomorTelepon?: string;
+}
+
 export interface LoginResponse {
   accessToken: string;
   tokenType: string; // "Bearer"

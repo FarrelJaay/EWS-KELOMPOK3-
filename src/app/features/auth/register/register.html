@@ -1,0 +1,116 @@
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-header">
+      <h2>Daftar Akun LUMAJANG-RESILIENT</h2>
+      <p>Buat akun pelaporan & pemantauan kebencanaan Kab. Lumajang</p>
+    </div>
+
+    @if (errorMessage) {
+      <div class="login-alert">
+        {{ errorMessage }}
+      </div>
+    }
+
+    @if (successMessage) {
+      <div class="register-success">
+        {{ successMessage }}
+      </div>
+    }
+
+    <form class="login-form" (ngSubmit)="onSubmit()">
+      <div class="login-field">
+        <label for="nama">Nama Lengkap</label>
+        <input
+          id="nama"
+          type="text"
+          name="nama"
+          [(ngModel)]="nama"
+          placeholder="Nama lengkap"
+          required
+        />
+      </div>
+
+      <div class="login-field">
+        <label for="regEmail">Email</label>
+        <input
+          id="regEmail"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="nama@email.com"
+          required
+        />
+      </div>
+
+      <div class="login-field">
+        <label for="nomorTelepon">Nomor Telepon (Opsional)</label>
+        <input
+          id="nomorTelepon"
+          type="tel"
+          name="nomorTelepon"
+          [(ngModel)]="nomorTelepon"
+          placeholder="08xxxxxxxxxx"
+        />
+      </div>
+
+      <div class="login-field">
+        <label for="regPassword">Kata Sandi</label>
+        <div class="password-input-wrapper">
+          <input
+            id="regPassword"
+            [type]="showPassword ? 'text' : 'password'"
+            name="kataSandi"
+            [(ngModel)]="kataSandi"
+            placeholder="Minimal 6 karakter"
+            required
+          />
+          <button
+            type="button"
+            class="btn-toggle-password"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+          >
+            {{ showPassword ? 'Sembunyikan' : 'Lihat' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="login-field">
+        <label for="confirmPassword">Konfirmasi Kata Sandi</label>
+        <div class="password-input-wrapper">
+          <input
+            id="confirmPassword"
+            [type]="showConfirmPassword ? 'text' : 'password'"
+            name="konfirmasiSandi"
+            [(ngModel)]="konfirmasiSandi"
+            placeholder="Ulangi kata sandi"
+            required
+          />
+          <button
+            type="button"
+            class="btn-toggle-password"
+            (click)="toggleConfirmPasswordVisibility()"
+            [attr.aria-label]="
+              showConfirmPassword
+                ? 'Sembunyikan konfirmasi kata sandi'
+                : 'Tampilkan konfirmasi kata sandi'
+            "
+          >
+            {{ showConfirmPassword ? 'Sembunyikan' : 'Lihat' }}
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-login-submit" [disabled]="isLoading">
+        {{ isLoading ? 'Mendaftarkan...' : 'Daftar Akun' }}
+      </button>
+    </form>
+
+    <div class="login-footer">
+      <span>
+        Sudah punya akun? <a routerLink="/login" class="login-back-link">Masuk di sini</a>
+      </span>
+      <a routerLink="/" class="login-back-link">← Kembali ke Dashboard Publik</a>
+    </div>
+  </div>
+</div>

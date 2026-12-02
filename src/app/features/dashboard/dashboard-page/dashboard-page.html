@@ -1,0 +1,499 @@
+<div class="app-shell" [class.sidebar-hidden]="isSidebarHidden">
+  <!-- Sidebar Navigasi -->
+  <aside class="sidebar">
+    <div class="brand-box">
+      <div class="brand-badge">LR</div>
+      <div>
+        <div class="brand-title">LUMAJANG</div>
+        <div class="brand-sub">RESILIENT EWS</div>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <a class="nav-item active" href="#dashboard-top">Dashboard & Peta</a>
+      <a class="nav-item" href="#alerts-panel">Alert & Broadcast</a>
+      <a class="nav-item" href="#reports-panel">Laporan Warga</a>
+      <a class="nav-item" href="#operator-panel">Panel Operator</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span>Kabupaten Lumajang</span>
+      <small>Multi-Hazard EWS</small>
+    </div>
+  </aside>
+
+  <!-- Area Konten Utama -->
+  <div class="main-wrapper" id="dashboard-top">
+    <!-- Banner Darurat saat Trigger Aktif -->
+    @if (isEmergencyTriggered) {
+      <div class="emergency-banner emergency-banner-active">
+        <span>
+          🚨 PERINGATAN DARURAT AKTIF: {{ selectedEventType.toUpperCase() }} — AUTOMATED EMERGENCY
+          BROADCAST DIPICU
+        </span>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <button type="button" class="btn-light-sm" (click)="toggleSirenMute()">
+            {{ isSirenMuted ? '🔇 Nyalakan Sirine' : '🔊 Bisukan Sirine' }}
+          </button>
+          <button type="button" class="btn-light-sm" (click)="triggerEmergencyAlert()">
+            Matikan Status Darurat
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Global Header -->
+    <header class="global-header">
+      <div class="header-left header-left-with-toggle">
+        <button
+          type="button"
+          class="btn-toggle-sidebar"
+          (click)="toggleSidebar()"
+          [title]="isSidebarHidden ? 'Tampilkan Menu' : 'Sembunyikan Menu'"
+          aria-label="Toggle Menu Samping"
+        >
+          {{ isSidebarHidden ? '☰' : '«' }}
+        </button>
+        <div>
+          <h1>LUMAJANG-RESILIENT</h1>
+          <p>Integrated Multi-Hazard Early Warning System & Automated Emergency Broadcast</p>
+        </div>
+      </div>
+
+      <div class="header-statuses">
+        <div
+          class="status-pill"
+          [class.status-normal]="generalAlertStatus === 'NORMAL'"
+          [class.status-waspada]="generalAlertStatus === 'WASPADA'"
+          [class.status-awas]="generalAlertStatus === 'SIAGA' || generalAlertStatus === 'AWAS'"
+        >
+          <span class="status-label">Status Umum</span>
+          <strong>{{ generalAlertStatus }}</strong>
+        </div>
+
+        <div class="status-pill status-waspada">
+          <span class="status-label">Krisis Air</span>
+          <strong>{{ droughtAlertStatus }}</strong>
+        </div>
+
+        <div class="region-tag">Kab. Lumajang</div>
+
+        @if (auth.currentUser$ | async; as user) {
+          <div class="status-pill status-normal">
+            <span class="status-label">{{ user.peran }}</span>
+            <strong>{{ user.nama }}</strong>
+          </div>
+          <button type="button" class="chip-btn" (click)="logout()">Keluar</button>
+        } @else {
+          <a routerLink="/login" class="chip-btn chip-active" style="text-decoration: none">
+            Masuk
+          </a>
+        }
+      </div>
+    </header>
+
+    <!-- Grid Utama -->
+    <main class="dashboard-grid">
+      <!-- Kolom Kiri: Spatial Hazard Map & Panel Simulasi Operator -->
+      <section class="left-column">
+        <div class="card map-card">
+          <div class="card-header">
+            <div>
+              <h2>Spatial Hazard Map (Kabupaten Lumajang)</h2>
+              <p>KRB Gunung Semeru, DAS Besuk Kobokan, Posko Evakuasi & Titik Air Bersih</p>
+            </div>
+            <div class="layer-controls">
+              <button
+                type="button"
+                class="chip-btn"
+                [class.chip-active]="selectedMapLayer === 'SEMUA'"
+                (click)="selectedMapLayer = 'SEMUA'"
+              >
+                Semua Layer
+              </button>
+              <button
+                type="button"
+                class="chip-btn"
+                [class.chip-active]="selectedMapLayer === 'ERUPSI_LAHAR'"
+                (click)="selectedMapLayer = 'ERUPSI_LAHAR'"
+              >
+                Erupsi & Lahar
+              </button>
+              <button
+                type="button"
+                class="chip-btn"
+                [class.chip-active]="selectedMapLayer === 'KEKERINGAN'"
+                (click)="selectedMapLayer = 'KEKERINGAN'"
+              >
+                Kekeringan
+              </button>
+              <button
+                type="button"
+                class="chip-btn"
+                [class.chip-active]="selectedMapLayer === 'EVAKUASI'"
+                (click)="selectedMapLayer = 'EVAKUASI'"
+              >
+                Posko & Air
+              </button>
+            </div>
+          </div>
+
+          <!-- Area Peta Leaflet -->
+          <div class="map-canvas">
+            <app-hazard-map />
+          </div>
+        </div>
+
+        <!-- Panel Kontrol Simulasi & Trigger Darurat -->
+        <div class="card operator-card" id="operator-panel">
+          <div class="card-header">
+            <div>
+              <h2>Simulation & Operator Control Panel</h2>
+              <p>
+                Simulasi skenario bencana & pemicu peringatan darurat (terhubung REST API Spring
+                Boot)
+              </p>
+            </div>
+          </div>
+
+          <div class="operator-controls">
+            <button type="button" class="btn-emergency" (click)="triggerEmergencyAlert()">
+              {{ isEmergencyTriggered ? 'Nonaktifkan Emergency Alert' : 'Trigger Emergency Alert' }}
+            </button>
+
+            <div class="select-group">
+              <label for="eventTypeSelect">Jenis Kejadian</label>
+              <select id="eventTypeSelect" [(ngModel)]="selectedEventType">
+                <option value="Erupsi">Erupsi</option>
+                <option value="Lahar">Lahar Dingin</option>
+                <option value="Kekeringan">Kekeringan</option>
+              </select>
+            </div>
+
+            <div class="select-group">
+              <label for="roleSelect">Peran Operator</label>
+              <select id="roleSelect" [(ngModel)]="selectedOperatorRole">
+                <option value="Operator Posko / BPBD">Operator Posko / BPBD</option>
+                <option value="Relawan Lapangan">Relawan Lapangan</option>
+              </select>
+            </div>
+
+            <div class="select-group">
+              <label for="simSelect">Mode Simulasi</label>
+              <select id="simSelect" [(ngModel)]="simulationMode">
+                <option value="Kekeringan">Krisis Air</option>
+                <option value="Lahar">Aliran Lahar</option>
+                <option value="Erupsi">Aktivitas Vulkanik</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Active Alerts, Crowd-Sourced Reports & Form Laporan -->
+      <aside class="right-column">
+        <!-- Active Alerts & Broadcast -->
+        <div class="card alerts-card" id="alerts-panel">
+          <div class="card-header alerts-card-header">
+            <div class="alerts-heading">
+              <span class="alerts-header-icon" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                >
+                  <path d="M12 3L2 20h20L12 3z" />
+                  <path d="M12 9v4" />
+                  <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <div>
+                <h2>Active Alerts & Broadcast</h2>
+                <p>Peringatan dini & siaran darurat wilayah Lumajang</p>
+              </div>
+            </div>
+            <span class="alerts-count-pill">{{ activeAlerts.length }} Aktif</span>
+          </div>
+
+          <div class="alert-list">
+            @for (item of activeAlerts; track item.id) {
+              <div
+                class="alert-row"
+                [class.alert-row--erupsi]="item.hazardType === 'Erupsi'"
+                [class.alert-row--lahar]="item.hazardType === 'Lahar'"
+                [class.alert-row--kekeringan]="item.hazardType === 'Kekeringan'"
+              >
+                <div class="alert-main">
+                  <div class="alert-hazard-icon" aria-hidden="true">
+                    @if (item.hazardType === 'Erupsi') {
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <path d="M3 20l6-10 3 4 4-7 5 13H3z" />
+                        <path d="M15 4a2 2 0 1 1 2 2" />
+                      </svg>
+                    } @else if (item.hazardType === 'Lahar') {
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <path d="M2 12c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3.5-1.5 5-1" />
+                        <path d="M2 17c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3.5-1.5 5-1" />
+                      </svg>
+                    } @else {
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <path d="M12 3C8.5 7.5 6 10.6 6 14a6 6 0 0 0 12 0c0-3.4-2.5-6.5-6-11z" />
+                      </svg>
+                    }
+                  </div>
+
+                  <div class="alert-content">
+                    <div class="alert-meta-top">
+                      <span class="badge" [class.badge-warn]="item.level === 'Warning'">
+                        {{ item.level }}
+                      </span>
+                      <span class="hazard-chip">{{ item.hazardType }}</span>
+                    </div>
+                    <div class="alert-title">{{ item.title }}</div>
+                    <small class="muted-text">{{ item.time }}</small>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  class="btn-broadcast"
+                  [class.btn-broadcast--urgent]="
+                    item.level === 'Warning' && item.statusTag !== 'Terkirim'
+                  "
+                  [class.btn-broadcast--sent]="item.statusTag === 'Terkirim'"
+                  (click)="broadcastAlert(item)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2z" />
+                    <path d="M16 8a5 5 0 0 1 0 8" />
+                  </svg>
+                  <span>{{ item.statusTag === 'Terkirim' ? 'Terkirim' : 'Kirim Broadcast' }}</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Citizen Crowd-Source Reports -->
+        <div class="card" id="reports-panel">
+          <div class="card-header">
+            <h2>Citizen Crowd-Source Reports</h2>
+          </div>
+
+          <div class="report-list">
+            @for (rep of crowdReports; track rep.id) {
+              <div class="report-item">
+                @if (rep.photoUrl) {
+                  <img
+                    [src]="rep.photoUrl"
+                    [alt]="rep.title"
+                    class="report-thumb-img"
+                    style="
+                      width: 64px;
+                      height: 64px;
+                      min-width: 64px;
+                      max-width: 64px;
+                      object-fit: cover;
+                      border-radius: 8px;
+                      flex-shrink: 0;
+                    "
+                  />
+                } @else {
+                  <div class="report-thumb">{{ rep.imageLabel }}</div>
+                }
+
+                <div class="report-body">
+                  <div class="report-top">
+                    <span class="tag-hazard">{{ rep.hazardType }}</span>
+                    @if (rep.aiVerified) {
+                      <span class="tag-verified">AI Validated</span>
+                    }
+                  </div>
+                  <strong>{{ rep.title }}</strong>
+                  <small class="muted-text">{{ rep.location }}</small>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Form Singkat Laporan Warga -->
+          <form class="quick-report-form" (ngSubmit)="submitCrowdReport()">
+            <div class="form-title">Kirim Laporan Lapangan</div>
+            <input
+              type="text"
+              placeholder="Lokasi / Desa / Kecamatan..."
+              [(ngModel)]="newReportLocation"
+              name="reportLocation"
+              required
+            />
+            <div class="form-row">
+              <select [(ngModel)]="newReportHazard" name="reportHazard">
+                <option value="Lahar">Lahar</option>
+                <option value="Erupsi">Erupsi</option>
+                <option value="Kekeringan">Kekeringan</option>
+              </select>
+              <input
+                type="text"
+                placeholder="Catatan kondisi singkat..."
+                [(ngModel)]="newReportNotes"
+                name="reportNotes"
+              />
+            </div>
+
+            <!-- UPLOAD FOTO / FILE LAPANGAN -->
+            <div class="upload-field-wrap">
+              <input
+                type="file"
+                id="reportPhotoInput"
+                accept="image/*"
+                capture="environment"
+                (change)="onReportFileSelected($event)"
+                hidden
+              />
+
+              @if (!reportImagePreview) {
+                <label for="reportPhotoInput" class="btn-pick-photo">
+                  📷 Lampirkan Foto / Ambil Gambar Lapangan
+                </label>
+              } @else {
+                <div
+                  class="photo-preview-bar"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 6px 8px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 6px;
+                    background: #f8fafc;
+                  "
+                >
+                  <img
+                    [src]="reportImagePreview"
+                    alt="Preview Foto"
+                    style="
+                      width: 36px;
+                      height: 36px;
+                      min-width: 36px;
+                      max-width: 36px;
+                      object-fit: cover;
+                      border-radius: 4px;
+                      flex-shrink: 0;
+                    "
+                  />
+                  <span
+                    style="
+                      flex: 1;
+                      font-size: 11px;
+                      overflow: hidden;
+                      text-overflow: ellipsis;
+                      white-space: nowrap;
+                    "
+                  >
+                    {{ selectedReportFile?.name }}
+                  </span>
+                  <button type="button" (click)="clearReportFile()">Hapus</button>
+                </div>
+              }
+
+              @if (reportUploadError) {
+                <small class="upload-err">{{ reportUploadError }}</small>
+              }
+            </div>
+
+            <button type="submit" class="btn-primary-sm" [disabled]="isSubmittingReport">
+              {{ isSubmittingReport ? 'Mengirim...' : 'Kirim Laporan' }}
+            </button>
+          </form>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Widget AI Disaster Assistant -->
+    <div class="chatbot-container">
+      @if (isChatbotOpen) {
+        <div class="chatbot-window">
+          <div class="chatbot-header">
+            <span>AI Disaster Assistant</span>
+            <button type="button" class="close-btn" (click)="isChatbotOpen = false">×</button>
+          </div>
+
+          <div class="quick-prompts">
+            <button
+              type="button"
+              class="prompt-chip"
+              (click)="sendChatMessage('Info jalur evakuasi dan status lahar Semeru')"
+            >
+              Jalur Evakuasi
+            </button>
+            <button
+              type="button"
+              class="prompt-chip"
+              (click)="sendChatMessage('Info bantuan tangki air bersih kekeringan')"
+            >
+              Tangki Air Bersih
+            </button>
+          </div>
+
+          <div class="chatbot-messages">
+            @for (msg of chatMessages; track $index) {
+              <div
+                class="chat-bubble"
+                [class.chat-user]="msg.sender === 'user'"
+                [class.chat-bot]="msg.sender === 'bot'"
+              >
+                {{ msg.text }}
+              </div>
+            }
+          </div>
+
+          <form class="chatbot-input-row" (ngSubmit)="sendChatMessage()">
+            <input
+              type="text"
+              placeholder="Tanya info darurat..."
+              [(ngModel)]="chatInput"
+              name="chatInput"
+            />
+            <button type="submit" class="btn-primary-sm">Kirim</button>
+          </form>
+        </div>
+      } @else {
+        <button type="button" class="chatbot-fab" (click)="isChatbotOpen = true">
+          AI Disaster Assistant
+        </button>
+      }
+    </div>
+  </div>
+</div>
