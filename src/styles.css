@@ -22,10 +22,20 @@
   font-family: 'Inter', sans-serif;
 }
 
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+}
+
+html,
 body {
+  width: 100%;
   background-color: var(--bg-app);
   color: var(--text-primary);
   line-height: 1.5;
+  overflow-x: hidden;
 }
 
 @keyframes pulseEmergency {

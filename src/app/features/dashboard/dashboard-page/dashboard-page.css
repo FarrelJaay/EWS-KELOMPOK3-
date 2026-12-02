@@ -1,5 +1,6 @@
 .app-shell {
   display: flex;
+  width: 100%;
   min-height: 100vh;
 }
 
@@ -25,6 +26,7 @@
   min-width: 0 !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
+  border-right: none !important;
   opacity: 0;
   pointer-events: none;
 }
@@ -187,16 +189,16 @@
 .header-statuses {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .status-pill {
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 8px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-size: 12px;
   border: 1px solid transparent;
 }

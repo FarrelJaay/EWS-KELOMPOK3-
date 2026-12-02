@@ -80,3 +80,22 @@
   border-radius: 2px;
   background-color: #047857;
 }
+
+:host-context(.dark-mode) .map-wrapper {
+  border-color: #334155;
+}
+
+:host-context(.dark-mode) .layer-control-panel {
+  background: rgba(15, 23, 42, 0.94);
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+:host-context(.dark-mode) .layer-control-panel h4 {
+  color: #f8fafc;
+  border-bottom-color: #334155;
+}
+
+:host-context(.dark-mode) .layer-control-panel label {
+  color: #cbd5e1;
+}
