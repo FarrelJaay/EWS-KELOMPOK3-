@@ -9,7 +9,7 @@
   color: #f8fafc;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   padding: 20px 14px;
   flex-shrink: 0;
 }
@@ -46,14 +46,14 @@
 .nav-menu {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 18px;
+  gap: 14px;
+  margin-top: 24px;
 }
 
 .nav-item {
   color: #cbd5e1;
   text-decoration: none;
-  padding: 10px 12px;
+  padding: 11px 14px;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
@@ -66,6 +66,7 @@
 }
 
 .sidebar-footer {
+  margin-top: auto;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   padding-top: 14px;
   display: flex;
@@ -84,6 +85,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  background-color: #eef2f6;
 }
 
 .emergency-banner {
@@ -96,8 +98,8 @@
 }
 
 .global-header {
-  background-color: var(--bg-card);
-  border-bottom: 1px solid var(--border-color);
+  background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 55%, #dbeafe 100%);
+  border-bottom: 1px solid #bfdbfe;
   padding: 14px 22px;
   display: flex;
   flex-wrap: wrap;
@@ -107,8 +109,14 @@
 }
 
 .header-left h1 {
-  font-size: 20px;
+  display: inline-block;
+  font-size: 21px;
   font-weight: 800;
+  letter-spacing: 0.5px;
+  background: linear-gradient(100deg, #0f172a 20%, #1e3a8a 60%, #2563eb 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .header-left p {
@@ -554,12 +562,20 @@
   color: #991b1b;
 }
 
+#reports-panel {
+  border-top: 3px solid #2563eb;
+  border-color: #bfdbfe;
+  background: linear-gradient(180deg, #eff6ff 0%, #f1f5f9 100%);
+}
+
 .report-item {
   display: flex;
   gap: 10px;
-  border: 1px solid var(--border-color);
+  background-color: #ffffff;
+  border: 1px solid #dbeafe;
   border-radius: 8px;
   padding: 8px;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.05);
 }
 
 .report-thumb {
