@@ -1,4 +1,5 @@
 <div class="app-shell" [class.sidebar-hidden]="isSidebarHidden">
+  <div class="app-shell" [class.sidebar-hidden]="isSidebarHidden" [class.dark-mode]="isDarkMode">
   <!-- Sidebar Navigasi -->
   <aside class="sidebar">
     <div class="brand-box">
@@ -77,6 +78,14 @@
         </div>
 
         <div class="region-tag">Kab. Lumajang</div>
+        <button
+          type="button"
+          class="btn-theme-toggle"
+          (click)="toggleDarkMode()"
+          [title]="isDarkMode ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
+        >
+          {{ isDarkMode ? '☀️ Terang' : '🌙 Gelap' }}
+        </button>
 
         @if (auth.currentUser$ | async; as user) {
           <div class="status-pill status-normal">

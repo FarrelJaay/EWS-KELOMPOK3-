@@ -53,6 +53,7 @@ export class DashboardPage implements OnDestroy {
   isEmergencyTriggered = false;
   isSirenMuted = false;
   isSidebarHidden = false;
+  isDarkMode = false;
 
   private audioCtx: AudioContext | null = null;
   private sirenOscillator: OscillatorNode | null = null;
@@ -140,6 +141,10 @@ export class DashboardPage implements OnDestroy {
         window.dispatchEvent(new Event('resize'));
       }
     }, 280);
+  }
+  toggleDarkMode(): void {
+    this.isDarkMode = !this.isDarkMode;
+    this.cdr.detectChanges();
   }
 
   triggerEmergencyAlert(): void {

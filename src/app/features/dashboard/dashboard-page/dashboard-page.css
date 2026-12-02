@@ -867,3 +867,183 @@
     display: none;
   }
 }
+.btn-theme-toggle {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #1e293b;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.btn-theme-toggle:hover {
+  background-color: #1e293b;
+}
+
+/* === Tema Night Mode (.app-shell.dark-mode) === */
+.app-shell.dark-mode {
+  --bg-card: #1e293b;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --border-color: #334155;
+  color: #f1f5f9;
+}
+
+.app-shell.dark-mode .sidebar {
+  background-color: #020617;
+  border-right: 1px solid #1e293b;
+}
+
+.app-shell.dark-mode .main-wrapper {
+  background-color: #0f172a;
+}
+
+.app-shell.dark-mode .global-header {
+  background: linear-gradient(90deg, #0f172a 0%, #172554 60%, #1e3a8a 100%);
+  border-bottom-color: #1e3a8a;
+}
+
+.app-shell.dark-mode .header-left h1 {
+  background: linear-gradient(100deg, #f8fafc 20%, #93c5fd 65%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.app-shell.dark-mode .btn-toggle-sidebar,
+.app-shell.dark-mode .region-tag,
+.app-shell.dark-mode .header-statuses button.chip-btn {
+  background-color: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+.app-shell.dark-mode .btn-toggle-sidebar:hover,
+.app-shell.dark-mode .header-statuses button.chip-btn:hover {
+  background-color: #334155;
+}
+
+.app-shell.dark-mode .btn-theme-toggle {
+  background-color: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.app-shell.dark-mode .card {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.app-shell.dark-mode .chip-btn {
+  background-color: #0f172a;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+.app-shell.dark-mode .chip-active {
+  background-color: var(--accent-blue);
+  color: #ffffff;
+  border-color: var(--accent-blue);
+}
+
+/* Active Alerts & Broadcast versi gelap */
+.app-shell.dark-mode .alerts-card {
+  background: linear-gradient(180deg, #2b1418 0%, #1e293b 64px);
+}
+
+.app-shell.dark-mode .alerts-card-header {
+  border-bottom-color: #334155;
+}
+
+.app-shell.dark-mode .alert-row {
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+.app-shell.dark-mode .alert-row--erupsi {
+  background-color: #271519;
+}
+
+.app-shell.dark-mode .alert-row--lahar {
+  background-color: #271b12;
+}
+
+.app-shell.dark-mode .alert-row--kekeringan {
+  background-color: #112233;
+}
+
+.app-shell.dark-mode .hazard-chip {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+
+/* Citizen Crowd-Source Reports versi gelap */
+.app-shell.dark-mode #reports-panel {
+  background: linear-gradient(180deg, #172554 0%, #1e293b 100%);
+  border-color: #1d4ed8;
+}
+
+.app-shell.dark-mode .report-item {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.app-shell.dark-mode .report-thumb {
+  background-color: #334155;
+  color: #e2e8f0;
+}
+
+/* Form & Input versi gelap */
+.app-shell.dark-mode .select-group select,
+.app-shell.dark-mode .quick-report-form input,
+.app-shell.dark-mode .quick-report-form select,
+.app-shell.dark-mode .chatbot-input-row input {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.app-shell.dark-mode .btn-pick-photo {
+  background-color: #172554;
+  border-color: #2563eb;
+  color: #93c5fd;
+}
+
+.app-shell.dark-mode .photo-preview-bar {
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+.app-shell.dark-mode .photo-preview-bar span {
+  color: #e2e8f0;
+}
+
+/* Chatbot versi gelap */
+.app-shell.dark-mode .chatbot-window {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.app-shell.dark-mode .quick-prompts {
+  background-color: #0f172a;
+  border-bottom-color: #334155;
+}
+
+.app-shell.dark-mode .prompt-chip {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.app-shell.dark-mode .chat-bot {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
