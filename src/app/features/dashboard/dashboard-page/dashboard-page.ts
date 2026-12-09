@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, timeout } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
+import { BeritaAlam, BeritaService } from '../../../core/services/berita';
 import { LaporanService } from '../../../core/services/laporan';
 import { HazardMapComponent } from '../hazard-map/hazard-map.component';
 
@@ -46,6 +48,8 @@ export class DashboardPage implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
   private laporanService = inject(LaporanService);
+  private beritaService = inject(BeritaService);
+  private sanitizer = inject(DomSanitizer);
   auth = inject(Auth);
 
   protected readonly title = signal('LUMAJANG-RESILIENT');
@@ -72,6 +76,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   // Laporan terpilih untuk modal deskripsi lengkap
   selectedReport: CitizenReportItem | null = null;
 
+<<<<<<< Updated upstream
   isEditingReport = false;
   isSavingReportEdit = false;
   private deletedReportIds = new Set<string>();
@@ -90,6 +95,34 @@ export class DashboardPage implements OnInit, OnDestroy {
     alertLevel: 'Waspada',
     description: '',
     aiVerified: true,
+=======
+  // State Berita Kondisi Alam Lumajang (CRUD + Filter + Foto)
+  beritaList: BeritaAlam[] = [];
+  filteredBeritaList: BeritaAlam[] = [];
+  selectedBeritaCategory = 'Semua';
+  beritaCategories = ['Semua', 'Kekeringan', 'Angin Kencang', 'Hujan & Lahar', 'Longsor'];
+
+  beritaPhotoUrls: Record<number, SafeUrl> = {};
+  private rawBeritaObjectUrls: string[] = [];
+
+  isLoadingBerita = false;
+  isSavingBerita = false;
+  beritaError = '';
+
+  selectedBeritaDetail: BeritaAlam | null = null;
+  showBeritaFormModal = false;
+  editingBeritaId: number | null = null;
+
+  beritaForm = {
+    judul: '',
+    kategori: 'Kekeringan',
+    wilayahNama: '',
+    ringkasanDampak: '',
+    deskripsi: '',
+    sumber: 'BPBD / Tim Pantau Lumajang',
+    foto: null as File | null,
+    fotoPreviewUrl: '',
+>>>>>>> Stashed changes
   };
 
   isChatbotOpen = true;
@@ -153,10 +186,217 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadCrowdReports();
+    this.loadBerita();
   }
 
   ngOnDestroy(): void {
     this.stopSiren();
+    this.clearBeritaObjectUrls();
+    if (this.beritaForm.fotoPreviewUrl) {
+      URL.revokeObjectURL(this.beritaForm.fotoPreviewUrl);
+    }
+  }
+
+  loadBerita(): void {
+    this.isLoadingBerita = true;
+    this.beritaError = '';
+
+    this.beritaService
+      .getAllBerita()
+      .pipe(
+        timeout(4500),
+        catchError(() => {
+          this.beritaError = 'Belum dapat memuat berita dari backend (/api/berita).';
+          return of([] as BeritaAlam[]);
+        }),
+      )
+      .subscribe((rows) => {
+        this.clearBeritaObjectUrls();
+        this.beritaList = Array.isArray(rows) ? rows : [];
+        this.filterBerita();
+        this.isLoadingBerita = false;
+
+        for (const item of this.beritaList) {
+          if (item.fotoPath) {
+            this.loadBeritaPhoto(item.id);
+          }
+        }
+        this.cdr.detectChanges();
+      });
+  }
+
+  private loadBeritaPhoto(id: number): void {
+    this.beritaService
+      .getFotoBlob(id)
+      .pipe(catchError(() => of(null)))
+      .subscribe((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        this.rawBeritaObjectUrls.push(url);
+        this.beritaPhotoUrls[id] = this.sanitizer.bypassSecurityTrustUrl(url);
+        this.cdr.detectChanges();
+      });
+  }
+
+  private clearBeritaObjectUrls(): void {
+    for (const url of this.rawBeritaObjectUrls) {
+      URL.revokeObjectURL(url);
+    }
+    this.rawBeritaObjectUrls = [];
+    this.beritaPhotoUrls = {};
+  }
+
+  selectBeritaCategory(category: string): void {
+    this.selectedBeritaCategory = category;
+    this.filterBerita();
+    this.cdr.detectChanges();
+  }
+
+  private filterBerita(): void {
+    if (this.selectedBeritaCategory === 'Semua') {
+      this.filteredBeritaList = [...this.beritaList];
+    } else {
+      this.filteredBeritaList = this.beritaList.filter(
+        (b) => b.kategori?.toLowerCase() === this.selectedBeritaCategory.toLowerCase(),
+      );
+    }
+  }
+
+  openBeritaDetail(item: BeritaAlam): void {
+    this.selectedBeritaDetail = item;
+    this.cdr.detectChanges();
+  }
+
+  closeBeritaDetail(): void {
+    this.selectedBeritaDetail = null;
+    this.cdr.detectChanges();
+  }
+
+  openCreateBerita(): void {
+    this.editingBeritaId = null;
+    this.beritaError = '';
+    if (this.beritaForm.fotoPreviewUrl) {
+      URL.revokeObjectURL(this.beritaForm.fotoPreviewUrl);
+    }
+    this.beritaForm = {
+      judul: '',
+      kategori: 'Kekeringan',
+      wilayahNama: '',
+      ringkasanDampak: '',
+      deskripsi: '',
+      sumber: 'BPBD / Tim Pantau Lumajang',
+      foto: null,
+      fotoPreviewUrl: '',
+    };
+    this.showBeritaFormModal = true;
+    this.cdr.detectChanges();
+  }
+
+  openEditBerita(item: BeritaAlam, event?: Event): void {
+    event?.stopPropagation();
+    this.editingBeritaId = item.id;
+    this.beritaError = '';
+    if (this.beritaForm.fotoPreviewUrl) {
+      URL.revokeObjectURL(this.beritaForm.fotoPreviewUrl);
+    }
+    this.beritaForm = {
+      judul: item.judul,
+      kategori: item.kategori,
+      wilayahNama: item.wilayahNama,
+      ringkasanDampak: item.ringkasanDampak,
+      deskripsi: item.deskripsi,
+      sumber: item.sumber || 'BPBD / Tim Pantau Lumajang',
+      foto: null,
+      fotoPreviewUrl: '',
+    };
+    this.showBeritaFormModal = true;
+    this.cdr.detectChanges();
+  }
+
+  closeBeritaForm(): void {
+    if (this.beritaForm.fotoPreviewUrl) {
+      URL.revokeObjectURL(this.beritaForm.fotoPreviewUrl);
+    }
+    this.beritaForm.fotoPreviewUrl = '';
+    this.beritaForm.foto = null;
+    this.showBeritaFormModal = false;
+    this.editingBeritaId = null;
+    this.cdr.detectChanges();
+  }
+
+  onBeritaFotoChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files.length > 0 ? input.files[0] : null;
+    if (this.beritaForm.fotoPreviewUrl) {
+      URL.revokeObjectURL(this.beritaForm.fotoPreviewUrl);
+    }
+    this.beritaForm.foto = file;
+    this.beritaForm.fotoPreviewUrl = file ? URL.createObjectURL(file) : '';
+    this.cdr.detectChanges();
+  }
+
+  saveBerita(): void {
+    if (
+      !this.beritaForm.judul.trim() ||
+      !this.beritaForm.wilayahNama.trim() ||
+      !this.beritaForm.ringkasanDampak.trim() ||
+      !this.beritaForm.deskripsi.trim()
+    ) {
+      this.beritaError = 'Judul, wilayah, ringkasan dampak, dan deskripsi wajib diisi.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.isSavingBerita = true;
+    this.beritaError = '';
+
+    const payload = {
+      judul: this.beritaForm.judul,
+      kategori: this.beritaForm.kategori,
+      wilayahNama: this.beritaForm.wilayahNama,
+      ringkasanDampak: this.beritaForm.ringkasanDampak,
+      deskripsi: this.beritaForm.deskripsi,
+      sumber: this.beritaForm.sumber,
+      foto: this.beritaForm.foto,
+    };
+
+    const req$ =
+      this.editingBeritaId !== null
+        ? this.beritaService.updateBerita(this.editingBeritaId, payload)
+        : this.beritaService.createBerita(payload);
+
+    req$.subscribe({
+      next: () => {
+        this.isSavingBerita = false;
+        this.closeBeritaForm();
+        this.loadBerita();
+      },
+      error: () => {
+        this.isSavingBerita = false;
+        this.beritaError = 'Gagal menyimpan berita ke server.';
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  deleteBerita(item: BeritaAlam, event?: Event): void {
+    event?.stopPropagation();
+    const ok = window.confirm(`Hapus berita "${item.judul}"?`);
+    if (!ok) return;
+
+    this.beritaError = '';
+    this.beritaService.deleteBerita(item.id).subscribe({
+      next: () => {
+        if (this.selectedBeritaDetail?.id === item.id) {
+          this.selectedBeritaDetail = null;
+        }
+        this.loadBerita();
+      },
+      error: () => {
+        this.beritaError = 'Gagal menghapus berita.';
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   loadCrowdReports(): void {
@@ -289,7 +529,6 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.isSidebarHidden = !this.isSidebarHidden;
     this.cdr.detectChanges();
 
-    // Paksa peta Leaflet menyesuaikan ukuran layar setelah sidebar bergeser
     setTimeout(() => {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('resize'));

@@ -14,6 +14,7 @@
       <a class="nav-item" href="#alerts-panel">Alert & Broadcast</a>
       <a class="nav-item" href="#reports-panel">Laporan Warga</a>
       <a class="nav-item" href="#operator-panel">Panel Operator</a>
+      <a class="nav-item" href="#berita-panel">Berita Alam</a>
     </nav>
 
     <div class="sidebar-footer">
@@ -100,7 +101,7 @@
 
     <!-- Grid Utama -->
     <main class="dashboard-grid">
-      <!-- Kolom Kiri: Spatial Hazard Map & Panel Simulasi Operator -->
+      <!-- Kolom Kiri: Spatial Hazard Map, Panel Simulasi Operator & Berita Kondisi Alam -->
       <section class="left-column">
         <div class="card map-card">
           <div class="card-header">
@@ -193,6 +194,96 @@
               </select>
             </div>
           </div>
+        </div>
+
+        <!-- Panel Berita Kondisi Alam Lumajang (Persis di bawah Control Panel) -->
+        <div class="card berita-section" id="berita-panel">
+          <div class="card-header berita-top">
+            <div>
+              <h2>Berita &amp; Kondisi Alam Lumajang</h2>
+              <p>Update kekeringan, angin kencang, hujan/lahar, dan kerusakan wilayah setempat</p>
+            </div>
+            <button type="button" class="berita-btn-primary" (click)="openCreateBerita()">
+              + Tambah Berita
+            </button>
+          </div>
+
+          <div class="berita-categories">
+            @for (cat of beritaCategories; track cat) {
+              <button
+                type="button"
+                class="berita-cat-pill"
+                [class.active]="selectedBeritaCategory === cat"
+                (click)="selectBeritaCategory(cat)"
+              >
+                {{ cat }}
+              </button>
+            }
+          </div>
+
+          @if (beritaError) {
+            <div class="berita-error">{{ beritaError }}</div>
+          }
+
+          @if (isLoadingBerita) {
+            <div class="berita-state">Memuat berita kondisi alam...</div>
+          } @else if (filteredBeritaList.length === 0) {
+            <div class="berita-state">
+              Belum ada berita pada kategori ini. Klik <strong>+ Tambah Berita</strong> untuk
+              menambah.
+            </div>
+          } @else {
+            <div class="berita-cards-grid">
+              @for (item of filteredBeritaList; track item.id) {
+                <article class="berita-card" (click)="openBeritaDetail(item)">
+                  @if (beritaPhotoUrls[item.id]) {
+                    <div class="berita-card-img">
+                      <img [src]="beritaPhotoUrls[item.id]" [alt]="item.judul" />
+                    </div>
+                  }
+
+                  <div class="berita-card-content">
+                    <div class="berita-card-top">
+                      <span class="berita-tag">{{ item.kategori }}</span>
+                      <span class="berita-loc">{{ item.wilayahNama }}</span>
+                    </div>
+
+                    <h4 class="berita-card-judul">{{ item.judul }}</h4>
+                    <p class="berita-card-dampak">{{ item.ringkasanDampak }}</p>
+
+                    <div class="berita-card-bottom">
+                      <span class="berita-src">{{
+                        item.sumber || 'BPBD / Tim Pantau Lumajang'
+                      }}</span>
+                      <div class="berita-card-btns">
+                        <button
+                          type="button"
+                          class="berita-btn-sm"
+                          (click)="openBeritaDetail(item); $event.stopPropagation()"
+                        >
+                          Baca
+                        </button>
+                        <button
+                          type="button"
+                          class="berita-btn-sm"
+                          (click)="openEditBerita(item, $event)"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          class="berita-btn-sm danger"
+                          (click)="deleteBerita(item, $event)"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          }
         </div>
       </section>
 
@@ -359,7 +450,150 @@
       </aside>
     </main>
 
+<<<<<<< Updated upstream
    @if (selectedReport; as detail) {
+=======
+    <!-- Modal Detail Baca Berita -->
+    @if (selectedBeritaDetail; as detail) {
+      <div class="berita-modal-overlay" (click)="closeBeritaDetail()">
+        <div class="berita-modal-card" (click)="$event.stopPropagation()">
+          <div class="berita-modal-header">
+            <div>
+              <span class="berita-tag">{{ detail.kategori }}</span>
+              <h3>{{ detail.judul }}</h3>
+              <small>
+                {{ detail.wilayahNama }} • {{ detail.sumber || 'BPBD / Tim Pantau Lumajang' }}
+              </small>
+            </div>
+            <button type="button" class="berita-close" (click)="closeBeritaDetail()">✕</button>
+          </div>
+
+          @if (beritaPhotoUrls[detail.id]) {
+            <div class="berita-modal-img">
+              <img [src]="beritaPhotoUrls[detail.id]" [alt]="detail.judul" />
+            </div>
+          }
+
+          <div class="berita-modal-block">
+            <strong>Dampak Kondisi Alam / Kerusakan</strong>
+            <p>{{ detail.ringkasanDampak }}</p>
+          </div>
+
+          <div class="berita-modal-block">
+            <strong>Kronologi &amp; Detail Lengkap</strong>
+            <p class="berita-pre">{{ detail.deskripsi }}</p>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Modal Form Tambah / Edit Berita -->
+    @if (showBeritaFormModal) {
+      <div class="berita-modal-overlay" (click)="closeBeritaForm()">
+        <div class="berita-modal-card" (click)="$event.stopPropagation()">
+          <div class="berita-modal-header">
+            <h3>
+              {{
+                editingBeritaId !== null ? 'Edit Berita Kondisi Alam' : 'Tambah Berita Kondisi Alam'
+              }}
+            </h3>
+            <button type="button" class="berita-close" (click)="closeBeritaForm()">✕</button>
+          </div>
+
+          <form class="berita-form" (ngSubmit)="saveBerita()">
+            <label>
+              Judul Berita
+              <input
+                type="text"
+                name="beritaJudul"
+                [(ngModel)]="beritaForm.judul"
+                placeholder="Contoh: Angin Kencang Rusak Atap Rumah di Senduro"
+                required
+              />
+            </label>
+
+            <div class="berita-form-grid">
+              <label>
+                Kategori
+                <select name="beritaKategori" [(ngModel)]="beritaForm.kategori">
+                  <option value="Kekeringan">Kekeringan</option>
+                  <option value="Angin Kencang">Angin Kencang</option>
+                  <option value="Hujan & Lahar">Hujan &amp; Lahar</option>
+                  <option value="Longsor">Longsor</option>
+                </select>
+              </label>
+
+              <label>
+                Wilayah / Kecamatan
+                <input
+                  type="text"
+                  name="beritaWilayah"
+                  [(ngModel)]="beritaForm.wilayahNama"
+                  placeholder="Contoh: Kec. Senduro, Kab. Lumajang"
+                  required
+                />
+              </label>
+            </div>
+
+            <label>
+              Ringkasan Dampak / Kerusakan
+              <textarea
+                rows="2"
+                name="beritaDampak"
+                [(ngModel)]="beritaForm.ringkasanDampak"
+                placeholder="Contoh: Beberapa atap rumah dan pohon terdampak angin ribut."
+                required
+              ></textarea>
+            </label>
+
+            <label>
+              Deskripsi Lengkap
+              <textarea
+                rows="4"
+                name="beritaDeskripsi"
+                [(ngModel)]="beritaForm.deskripsi"
+                placeholder="Jelaskan kondisi lapangan, wilayah terdampak, dan upaya penanganan..."
+                required
+              ></textarea>
+            </label>
+
+            <div class="berita-form-grid">
+              <label>
+                Sumber Informasi
+                <input
+                  type="text"
+                  name="beritaSumber"
+                  [(ngModel)]="beritaForm.sumber"
+                  placeholder="BPBD / Pos Pantau / Warga"
+                />
+              </label>
+
+              <label>
+                Foto Berita
+                <input type="file" accept="image/*" (change)="onBeritaFotoChange($event)" />
+              </label>
+            </div>
+
+            @if (beritaForm.fotoPreviewUrl) {
+              <div class="berita-preview">
+                <img [src]="beritaForm.fotoPreviewUrl" alt="Preview foto" />
+              </div>
+            }
+
+            <div class="berita-form-footer">
+              <button type="button" class="berita-btn-sm" (click)="closeBeritaForm()">Batal</button>
+              <button type="submit" class="berita-btn-primary" [disabled]="isSavingBerita">
+                {{ isSavingBerita ? 'Menyimpan...' : 'Simpan' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+
+    <!-- Modal Deskripsi Lengkap Saat Item Diklik -->
+    @if (selectedReport; as detail) {
+>>>>>>> Stashed changes
       <div class="report-modal-backdrop" (click)="closeReportDetail()">
         <div class="report-modal-card" (click)="$event.stopPropagation()">
           <div class="report-modal-header">
