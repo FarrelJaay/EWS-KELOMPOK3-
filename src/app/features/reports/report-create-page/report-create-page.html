@@ -1,0 +1,193 @@
+<div class="lapor-page">
+  <div class="lapor-container">
+    <div class="lapor-topbar">
+      <a routerLink="/" class="btn-back">← Kembali ke Dashboard</a>
+      <span class="lapor-badge">Form Laporan Warga • Lumajang</span>
+    </div>
+
+    <div class="lapor-card">
+      <div class="lapor-header">
+        <h1>
+          {{ step === 'form' ? 'Kirim Laporan Kondisi Lapangan' : 'Konfirmasi Ulang Laporan' }}
+        </h1>
+        <p>
+          {{
+            step === 'form'
+              ? 'Lengkapi informasi kejadian secara jelas sebelum ditinjau dan ditampilkan ke daftar laporan warga.'
+              : 'Periksa kembali seluruh data di bawah ini. Klik "Edit Kembali" jika ada bagian yang ingin diperbaiki.'
+          }}
+        </p>
+      </div>
+
+      @if (formError) {
+        <div class="alert-error">{{ formError }}</div>
+      }
+
+      @if (step === 'form') {
+        <form class="lapor-form" (ngSubmit)="proceedToConfirmation()">
+          <div class="field-group">
+            <label for="reportTitle">Judul / Ringkasan Singkat Kejadian *</label>
+            <input
+              id="reportTitle"
+              type="text"
+              [(ngModel)]="title"
+              name="title"
+              placeholder="Contoh: Debit sungai keruh meningkat setelah hujan deras"
+              required
+            />
+          </div>
+
+          <div class="two-col">
+            <div class="field-group">
+              <label for="hazardType">Jenis Bencana *</label>
+              <select id="hazardType" [(ngModel)]="hazardType" name="hazardType">
+                @for (hz of hazardOptions; track hz) {
+                  <option [value]="hz">{{ hz }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="alertLevel">Tingkat Kewaspadaan *</label>
+              <select id="alertLevel" [(ngModel)]="alertLevel" name="alertLevel">
+                @for (lvl of alertLevelOptions; track lvl) {
+                  <option [value]="lvl">{{ lvl }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="reportLocation">Lokasi Kejadian (Desa / Dusun / Kecamatan) *</label>
+            <input
+              id="reportLocation"
+              type="text"
+              list="lumajangLocationList"
+              [(ngModel)]="location"
+              name="location"
+              placeholder="Pilih wilayah atau ketik lokasi kejadian..."
+              required
+            />
+            <datalist id="lumajangLocationList">
+              @for (loc of lumajangLocations; track loc) {
+                <option [value]="loc"></option>
+              }
+            </datalist>
+          </div>
+
+          <div class="field-group">
+            <label for="senderName">Nama Pelapor (Opsional)</label>
+            <input
+              id="senderName"
+              type="text"
+              [(ngModel)]="senderName"
+              name="senderName"
+              placeholder="Contoh: Budi Santoso / Warga setempat"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="reportDescription">Deskripsi Lengkap Kejadian *</label>
+            <textarea
+              id="reportDescription"
+              rows="4"
+              [(ngModel)]="description"
+              name="description"
+              placeholder="Jelaskan kondisi terkini di lapangan, dampak sekitar, akses jalan, atau kebutuhan mendesak..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="field-group">
+            <label>Foto Kejadian (Opsional)</label>
+            <input
+              id="photoUpload"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              (change)="onPhotoSelected($event)"
+              hidden
+            />
+
+            @if (!photoPreviewUrl) {
+              <label for="photoUpload" class="upload-box">
+                📷 Pilih atau Ambil Foto Kejadian (Maks. 10 MB)
+              </label>
+            } @else {
+              <div class="preview-box">
+                <img [src]="photoPreviewUrl" alt="Preview foto kejadian" class="preview-img" />
+                <div class="preview-meta">
+                  <strong>{{ selectedPhotoFile?.name || 'Foto terlampir' }}</strong>
+                  <div class="preview-actions">
+                    <label for="photoUpload" class="btn-mini-secondary">Ganti Foto</label>
+                    <button type="button" class="btn-mini-danger" (click)="removePhoto()">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="form-actions">
+            <a routerLink="/" class="btn-cancel">Batal</a>
+            <button type="submit" class="btn-submit">Lanjut ke Konfirmasi →</button>
+          </div>
+        </form>
+      } @else {
+        <!-- Mode Konfirmasi Ulang Sebelum Dikirim ke Database -->
+        <div class="confirm-box">
+          <div class="confirm-badges">
+            <span class="badge-item">{{ hazardType }}</span>
+            <span class="badge-level">Kewaspadaan: {{ alertLevel }}</span>
+          </div>
+
+          <div class="confirm-grid">
+            <div>
+              <span>Judul / Ringkasan</span>
+              <strong>{{ title }}</strong>
+            </div>
+            <div>
+              <span>Lokasi Kejadian</span>
+              <strong>{{ location }}</strong>
+            </div>
+            <div>
+              <span>Nama Pelapor</span>
+              <strong>{{ senderName.trim() || 'Warga Lumajang' }}</strong>
+            </div>
+            <div>
+              <span>Tingkat Kewaspadaan</span>
+              <strong>{{ alertLevel }}</strong>
+            </div>
+          </div>
+
+          <div class="confirm-desc">
+            <span>Deskripsi Lengkap</span>
+            <p>{{ description }}</p>
+          </div>
+
+          @if (photoPreviewUrl) {
+            <div class="confirm-photo-wrap">
+              <span>Foto Kejadian</span>
+              <img [src]="photoPreviewUrl" alt="Konfirmasi foto laporan" class="confirm-photo" />
+            </div>
+          }
+
+          <div class="confirm-actions">
+            <button type="button" class="btn-edit" [disabled]="isSubmitting" (click)="backToEdit()">
+              ← Edit Kembali
+            </button>
+            <button
+              type="button"
+              class="btn-confirm-send"
+              [disabled]="isSubmitting"
+              (click)="confirmAndSubmit()"
+            >
+              {{ isSubmitting ? 'Mengirim Laporan...' : 'Ya, Kirim Laporan' }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
