@@ -115,6 +115,12 @@
   font-size: 13px;
 }
 
+.emergency-banner-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 /* Efek banner darurat berkedip saat Trigger Emergency Alert aktif */
 @keyframes emergencyBlink {
   0%,
@@ -191,6 +197,10 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.header-login-link {
+  text-decoration: none;
 }
 
 .status-pill {
@@ -341,8 +351,6 @@
 }
 
 .select-group select,
-.quick-report-form input,
-.quick-report-form select,
 .chatbot-input-row input {
   border: 1px solid var(--border-color);
   border-radius: 7px;
@@ -575,6 +583,29 @@
   background: linear-gradient(180deg, #eff6ff 0%, #f1f5f9 100%);
 }
 
+.crowd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-lapor-link {
+  padding: 6px 10px;
+  border-radius: 7px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-lapor-link:hover {
+  background-color: #dbeafe;
+}
+
 .report-item {
   display: flex;
   gap: 10px;
@@ -583,6 +614,20 @@
   border-radius: 8px;
   padding: 8px;
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.05);
+}
+
+.report-item--clickable {
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.report-item--clickable:hover {
+  background-color: #f8fafc;
+  border-color: #93c5fd;
+  transform: translateY(-1px);
 }
 
 .report-thumb {
@@ -603,6 +648,8 @@
 .report-thumb-img {
   width: 64px;
   height: 64px;
+  min-width: 64px;
+  max-width: 64px;
   object-fit: cover;
   border-radius: 8px;
   flex-shrink: 0;
@@ -620,6 +667,7 @@
 .report-top {
   display: flex;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .tag-hazard {
@@ -640,93 +688,142 @@
   border-radius: 4px;
 }
 
-.quick-report-form {
+.report-detail-hint {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2563eb;
+}
+
+.report-form-cta {
   margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-color);
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #bfdbfe;
+  background-color: #eff6ff;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.form-title {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 8px;
-}
-
-.upload-field-wrap {
-  margin: 4px 0;
-}
-
-.btn-pick-photo {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  text-align: center;
-  padding: 8px 10px;
+.report-form-cta span {
   font-size: 12px;
   font-weight: 600;
-  color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px dashed #93c5fd;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.15s;
+  color: #1e293b;
 }
 
-.btn-pick-photo:hover {
-  background: #dbeafe;
+.report-form-cta-btn {
+  text-decoration: none;
+  text-align: center;
 }
 
-.photo-preview-bar {
+/* Modal Deskripsi Lengkap Saat Item Diklik */
+.report-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #f8fafc;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1200;
 }
 
-.photo-preview-bar img {
-  width: 36px;
-  height: 36px;
-  object-fit: cover;
-  border-radius: 4px;
+.report-modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+}
+
+.report-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.report-modal-tags {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.report-modal-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.report-modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 18px;
+  cursor: pointer;
   flex-shrink: 0;
 }
 
-.photo-preview-bar span {
-  flex: 1;
-  font-size: 11px;
-  color: #334155;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.report-modal-img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-top: 12px;
 }
 
-.photo-preview-bar button {
-  background: #fee2e2;
-  color: #dc2626;
-  border: none;
-  border-radius: 4px;
-  padding: 3px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
+.report-modal-meta {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
 }
 
-.upload-err {
+.report-modal-meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.report-modal-meta span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.report-modal-meta strong {
+  font-size: 13px;
+}
+
+.report-modal-desc {
+  margin-top: 12px;
+}
+
+.report-modal-desc span {
   display: block;
-  color: #dc2626;
-  font-size: 11px;
-  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.report-modal-desc p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
 }
 
 /* === Chatbot === */
@@ -869,6 +966,7 @@
     display: none;
   }
 }
+
 .btn-theme-toggle {
   background-color: #0f172a;
   color: #f8fafc;
@@ -998,34 +1096,61 @@
   color: #f1f5f9;
 }
 
+.app-shell.dark-mode .report-item--clickable:hover {
+  background-color: rgba(37, 99, 235, 0.16);
+  border-color: #60a5fa;
+}
+
 .app-shell.dark-mode .report-thumb {
   background-color: #334155;
   color: #e2e8f0;
 }
 
+.app-shell.dark-mode .report-detail-hint {
+  color: #93c5fd;
+}
+
+.app-shell.dark-mode .btn-lapor-link {
+  background-color: #172554;
+  color: #93c5fd;
+  border-color: #2563eb;
+}
+
+.app-shell.dark-mode .report-form-cta {
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+.app-shell.dark-mode .report-form-cta span {
+  color: #f1f5f9;
+}
+
+.app-shell.dark-mode .report-modal-card {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+
+.app-shell.dark-mode .report-modal-close {
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+.app-shell.dark-mode .report-modal-meta {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.app-shell.dark-mode .report-modal-desc span {
+  color: #cbd5e1;
+}
+
 /* Form & Input versi gelap */
 .app-shell.dark-mode .select-group select,
-.app-shell.dark-mode .quick-report-form input,
-.app-shell.dark-mode .quick-report-form select,
 .app-shell.dark-mode .chatbot-input-row input {
   background-color: #0f172a;
   border-color: #334155;
   color: #f1f5f9;
-}
-
-.app-shell.dark-mode .btn-pick-photo {
-  background-color: #172554;
-  border-color: #2563eb;
-  color: #93c5fd;
-}
-
-.app-shell.dark-mode .photo-preview-bar {
-  background-color: #0f172a;
-  border-color: #334155;
-}
-
-.app-shell.dark-mode .photo-preview-bar span {
-  color: #e2e8f0;
 }
 
 /* Chatbot versi gelap */

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnDestroy, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, timeout } from 'rxjs';
@@ -17,10 +17,14 @@ export interface AlertItem {
 }
 
 export interface CitizenReportItem {
-  id: number;
+  id: number | string;
   title: string;
+  description: string;
   location: string;
   hazardType: 'Erupsi' | 'Lahar' | 'Kekeringan';
+  alertLevel?: 'Waspada' | 'Siaga' | 'Awas';
+  senderName?: string;
+  sentAt?: string;
   aiVerified: boolean;
   imageLabel: string;
   photoUrl?: string;
@@ -38,7 +42,7 @@ export interface ChatMessage {
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.css',
 })
-export class DashboardPage implements OnDestroy {
+export class DashboardPage implements OnInit, OnDestroy {
   private http = inject(HttpClient, { optional: true });
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
@@ -66,14 +70,8 @@ export class DashboardPage implements OnDestroy {
   selectedOperatorRole = 'Operator Posko / BPBD';
   simulationMode = 'Kekeringan';
 
-  // Form laporan warga cepat
-  newReportLocation = '';
-  newReportHazard: 'Erupsi' | 'Lahar' | 'Kekeringan' = 'Lahar';
-  newReportNotes = '';
-  selectedReportFile: File | null = null;
-  reportImagePreview: string | null = null;
-  reportUploadError = '';
-  isSubmittingReport = false;
+  // Laporan terpilih untuk modal deskripsi lengkap
+  selectedReport: CitizenReportItem | null = null;
 
   isChatbotOpen = true;
   chatInput = '';
@@ -107,23 +105,97 @@ export class DashboardPage implements OnDestroy {
     {
       id: 101,
       title: 'Aliran Keruh & Debit Meningkat di Hulu',
+      description:
+        'Terpantau aliran air mulai keruh kecokelatan disertai peningkatan debit sejak hujan deras di kawasan hulu. Warga di sekitar bantaran sungai dan jalur aliran lahar diminta tetap waspada serta mengikuti arahan petugas.',
       location: 'Area DAS Besuk Kobokan, Lumajang',
       hazardType: 'Lahar',
+      alertLevel: 'Siaga',
+      senderName: 'Warga Lapangan',
+      sentAt: 'Hari ini • 13:15 WIB',
       aiVerified: true,
       imageLabel: 'Foto Lapangan Lahar / Sungai',
     },
     {
       id: 102,
       title: 'Sumur Warga Menurun Drastis',
+      description:
+        'Beberapa sumur dangkal milik warga mengalami penyusutan debit air cukup signifikan sehingga kebutuhan air bersih harian mulai terganggu. Diperlukan koordinasi distribusi tangki air bersih ke titik terdampak.',
       location: 'Kec. Candipuro, Kab. Lumajang',
       hazardType: 'Kekeringan',
+      alertLevel: 'Waspada',
+      senderName: 'Warga Lapangan',
+      sentAt: 'Hari ini • 10:40 WIB',
       aiVerified: true,
       imageLabel: 'Foto Kondisi Sumber Air',
     },
   ];
 
+  ngOnInit(): void {
+    this.loadCrowdReports();
+  }
+
   ngOnDestroy(): void {
     this.stopSiren();
+  }
+
+  loadCrowdReports(): void {
+    if (!this.http) return;
+
+    this.http
+      .get<any[]>(this.REPORT_API_URL)
+      .pipe(
+        timeout(3000),
+        catchError(() => of(null)),
+      )
+      .subscribe((rows) => {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+
+        const rawHazard = (val: unknown): 'Erupsi' | 'Lahar' | 'Kekeringan' => {
+          const s = String(val ?? '').toLowerCase();
+          if (s.includes('erupsi')) return 'Erupsi';
+          if (s.includes('kering')) return 'Kekeringan';
+          return 'Lahar';
+        };
+
+        this.crowdReports = rows.map((item, idx) => {
+          const title = item?.title ?? item?.judul ?? item?.shortSummary ?? 'Laporan Lapangan';
+          const description = item?.description ?? item?.deskripsi ?? title;
+          const photo = item?.photoUrl ?? item?.fotoUrl;
+          const resolvedPhoto =
+            typeof photo === 'string' && photo.trim()
+              ? photo.startsWith('data:') || photo.startsWith('http')
+                ? photo
+                : `http://localhost:8080${photo}`
+              : undefined;
+
+          return {
+            id: item?.id ?? `rep-${idx}`,
+            title,
+            description,
+            location: item?.location ?? item?.lokasi ?? item?.namaWilayah ?? 'Kab. Lumajang',
+            hazardType: rawHazard(item?.hazardType ?? item?.jenisBencana),
+            alertLevel: item?.alertLevel ?? item?.tingkatKewaspadaan,
+            senderName: item?.senderName ?? item?.namaPelapor ?? 'Warga Lumajang',
+            sentAt: item?.sentAt ?? item?.waktuLaporan,
+            aiVerified: Boolean(item?.aiVerified ?? true),
+            imageLabel:
+              item?.imageLabel ?? `Foto ${rawHazard(item?.hazardType ?? item?.jenisBencana)}`,
+            photoUrl: resolvedPhoto,
+          };
+        });
+
+        this.cdr.detectChanges();
+      });
+  }
+
+  openReportDetail(report: CitizenReportItem): void {
+    this.selectedReport = report;
+    this.cdr.detectChanges();
+  }
+
+  closeReportDetail(): void {
+    this.selectedReport = null;
+    this.cdr.detectChanges();
   }
 
   logout(): void {
@@ -142,6 +214,7 @@ export class DashboardPage implements OnDestroy {
       }
     }, 280);
   }
+
   toggleDarkMode(): void {
     this.isDarkMode = !this.isDarkMode;
     this.cdr.detectChanges();
@@ -241,106 +314,6 @@ export class DashboardPage implements OnDestroy {
 
   broadcastAlert(alert: AlertItem): void {
     alert.statusTag = 'Terkirim';
-  }
-
-  onReportFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.reportUploadError = '';
-
-    if (!input.files || input.files.length === 0) return;
-
-    const file = input.files[0];
-    if (!file.type.startsWith('image/')) {
-      this.reportUploadError = 'File harus berupa gambar (JPG/PNG/WEBP).';
-      this.clearReportFile();
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      this.reportUploadError = 'Ukuran maksimal gambar 10MB.';
-      this.clearReportFile();
-      return;
-    }
-
-    this.selectedReportFile = file;
-    this.reportImagePreview = URL.createObjectURL(file);
-    input.value = '';
-    this.cdr.detectChanges();
-  }
-
-  clearReportFile(): void {
-    if (this.reportImagePreview) {
-      URL.revokeObjectURL(this.reportImagePreview);
-    }
-    this.selectedReportFile = null;
-    this.reportImagePreview = null;
-    this.cdr.detectChanges();
-  }
-
-  submitCrowdReport(): void {
-    if (!this.newReportLocation.trim()) {
-      this.reportUploadError = 'Isi lokasi kejadian terlebih dahulu.';
-      return;
-    }
-
-    const locationText = this.newReportLocation.trim();
-    const hazardValue = this.newReportHazard;
-    const noteText = this.newReportNotes.trim() || `Laporan Kejadian ${hazardValue}`;
-    const photoPreviewUrl = this.reportImagePreview ?? undefined;
-    const fileToSend = this.selectedReportFile;
-    const fileLabel = fileToSend ? fileToSend.name : `Lampiran ${hazardValue}`;
-    const tempId = Date.now();
-
-    this.crowdReports = [
-      {
-        id: tempId,
-        title: noteText,
-        location: locationText,
-        hazardType: hazardValue,
-        aiVerified: true,
-        imageLabel: fileLabel,
-        photoUrl: photoPreviewUrl,
-      },
-      ...this.crowdReports,
-    ];
-
-    this.newReportLocation = '';
-    this.newReportNotes = '';
-    this.selectedReportFile = null;
-    this.reportImagePreview = null;
-    this.reportUploadError = '';
-    this.isSubmittingReport = false;
-    this.cdr.detectChanges();
-
-    if (this.http) {
-      const formData = new FormData();
-      formData.append('location', locationText);
-      formData.append('hazardType', hazardValue);
-      formData.append('description', noteText);
-      if (fileToSend) {
-        formData.append('photo', fileToSend, fileToSend.name);
-      }
-
-      this.http
-        .post<any>(this.REPORT_API_URL, formData)
-        .pipe(
-          timeout(3000),
-          catchError(() => of(null)),
-        )
-        .subscribe((res) => {
-          if (res?.photoUrl) {
-            const serverPhoto =
-              res.photoUrl.startsWith('data:') || res.photoUrl.startsWith('http')
-                ? res.photoUrl
-                : `http://localhost:8080${res.photoUrl}`;
-
-            this.crowdReports = this.crowdReports.map((item) =>
-              item.id === tempId ? { ...item, id: res.id || tempId, photoUrl: serverPhoto } : item,
-            );
-            this.cdr.detectChanges();
-          }
-        });
-    }
   }
 
   sendChatMessage(customQuestion?: string): void {

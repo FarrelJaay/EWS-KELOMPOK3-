@@ -1,5 +1,4 @@
-<div class="app-shell" [class.sidebar-hidden]="isSidebarHidden">
-  <div class="app-shell" [class.sidebar-hidden]="isSidebarHidden" [class.dark-mode]="isDarkMode">
+<div class="app-shell" [class.sidebar-hidden]="isSidebarHidden" [class.dark-mode]="isDarkMode">
   <!-- Sidebar Navigasi -->
   <aside class="sidebar">
     <div class="brand-box">
@@ -32,7 +31,7 @@
           🚨 PERINGATAN DARURAT AKTIF: {{ selectedEventType.toUpperCase() }} — AUTOMATED EMERGENCY
           BROADCAST DIPICU
         </span>
-        <div style="display: flex; gap: 8px; align-items: center">
+        <div class="emergency-banner-actions">
           <button type="button" class="btn-light-sm" (click)="toggleSirenMute()">
             {{ isSirenMuted ? '🔇 Nyalakan Sirine' : '🔊 Bisukan Sirine' }}
           </button>
@@ -94,9 +93,7 @@
           </div>
           <button type="button" class="chip-btn" (click)="logout()">Keluar</button>
         } @else {
-          <a routerLink="/login" class="chip-btn chip-active" style="text-decoration: none">
-            Masuk
-          </a>
+          <a routerLink="/login" class="chip-btn chip-active header-login-link"> Masuk </a>
         }
       </div>
     </header>
@@ -199,7 +196,7 @@
         </div>
       </section>
 
-      <!-- Kolom Kanan: Active Alerts, Crowd-Sourced Reports & Form Laporan -->
+      <!-- Kolom Kanan: Active Alerts & Crowd-Sourced Reports -->
       <aside class="right-column">
         <!-- Active Alerts & Broadcast -->
         <div class="card alerts-card" id="alerts-panel">
@@ -317,28 +314,22 @@
 
         <!-- Citizen Crowd-Source Reports -->
         <div class="card" id="reports-panel">
-          <div class="card-header">
+          <div class="card-header crowd-header">
             <h2>Citizen Crowd-Source Reports</h2>
+            <a routerLink="/lapor" class="btn-lapor-link">+ Buat Laporan</a>
           </div>
 
           <div class="report-list">
             @for (rep of crowdReports; track rep.id) {
-              <div class="report-item">
+              <div
+                class="report-item report-item--clickable"
+                role="button"
+                tabindex="0"
+                (click)="openReportDetail(rep)"
+                (keydown.enter)="openReportDetail(rep)"
+              >
                 @if (rep.photoUrl) {
-                  <img
-                    [src]="rep.photoUrl"
-                    [alt]="rep.title"
-                    class="report-thumb-img"
-                    style="
-                      width: 64px;
-                      height: 64px;
-                      min-width: 64px;
-                      max-width: 64px;
-                      object-fit: cover;
-                      border-radius: 8px;
-                      flex-shrink: 0;
-                    "
-                  />
+                  <img [src]="rep.photoUrl" [alt]="rep.title" class="report-thumb-img" />
                 } @else {
                   <div class="report-thumb">{{ rep.imageLabel }}</div>
                 }
@@ -352,103 +343,78 @@
                   </div>
                   <strong>{{ rep.title }}</strong>
                   <small class="muted-text">{{ rep.location }}</small>
+                  <span class="report-detail-hint">Klik untuk lihat deskripsi lengkap →</span>
                 </div>
               </div>
             }
           </div>
 
-          <!-- Form Singkat Laporan Warga -->
-          <form class="quick-report-form" (ngSubmit)="submitCrowdReport()">
-            <div class="form-title">Kirim Laporan Lapangan</div>
-            <input
-              type="text"
-              placeholder="Lokasi / Desa / Kecamatan..."
-              [(ngModel)]="newReportLocation"
-              name="reportLocation"
-              required
-            />
-            <div class="form-row">
-              <select [(ngModel)]="newReportHazard" name="reportHazard">
-                <option value="Lahar">Lahar</option>
-                <option value="Erupsi">Erupsi</option>
-                <option value="Kekeringan">Kekeringan</option>
-              </select>
-              <input
-                type="text"
-                placeholder="Catatan kondisi singkat..."
-                [(ngModel)]="newReportNotes"
-                name="reportNotes"
-              />
-            </div>
-
-            <!-- UPLOAD FOTO / FILE LAPANGAN -->
-            <div class="upload-field-wrap">
-              <input
-                type="file"
-                id="reportPhotoInput"
-                accept="image/*"
-                capture="environment"
-                (change)="onReportFileSelected($event)"
-                hidden
-              />
-
-              @if (!reportImagePreview) {
-                <label for="reportPhotoInput" class="btn-pick-photo">
-                  📷 Lampirkan Foto / Ambil Gambar Lapangan
-                </label>
-              } @else {
-                <div
-                  class="photo-preview-bar"
-                  style="
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 6px 8px;
-                    border: 1px solid #cbd5e1;
-                    border-radius: 6px;
-                    background: #f8fafc;
-                  "
-                >
-                  <img
-                    [src]="reportImagePreview"
-                    alt="Preview Foto"
-                    style="
-                      width: 36px;
-                      height: 36px;
-                      min-width: 36px;
-                      max-width: 36px;
-                      object-fit: cover;
-                      border-radius: 4px;
-                      flex-shrink: 0;
-                    "
-                  />
-                  <span
-                    style="
-                      flex: 1;
-                      font-size: 11px;
-                      overflow: hidden;
-                      text-overflow: ellipsis;
-                      white-space: nowrap;
-                    "
-                  >
-                    {{ selectedReportFile?.name }}
-                  </span>
-                  <button type="button" (click)="clearReportFile()">Hapus</button>
-                </div>
-              }
-
-              @if (reportUploadError) {
-                <small class="upload-err">{{ reportUploadError }}</small>
-              }
-            </div>
-
-            <button type="submit" class="btn-primary-sm" [disabled]="isSubmittingReport">
-              {{ isSubmittingReport ? 'Mengirim...' : 'Kirim Laporan' }}
-            </button>
-          </form>
+          <div class="report-form-cta">
+            <span>Ingin melaporkan kondisi bencana di lapangan?</span>
+            <a routerLink="/lapor" class="btn-primary-sm report-form-cta-btn">
+              Buka Form Pengisian Laporan
+            </a>
+          </div>
         </div>
       </aside>
     </main>
+
+    <!-- Modal Deskripsi Lengkap Saat Item Diklik -->
+    @if (selectedReport; as detail) {
+      <div class="report-modal-backdrop" (click)="closeReportDetail()">
+        <div class="report-modal-card" (click)="$event.stopPropagation()">
+          <div class="report-modal-header">
+            <div>
+              <div class="report-modal-tags">
+                <span class="tag-hazard">{{ detail.hazardType }}</span>
+                @if (detail.aiVerified) {
+                  <span class="tag-verified">AI Validated</span>
+                }
+              </div>
+              <h3>{{ detail.title }}</h3>
+            </div>
+            <button
+              type="button"
+              class="report-modal-close"
+              (click)="closeReportDetail()"
+              aria-label="Tutup detail"
+            >
+              ×
+            </button>
+          </div>
+
+          @if (detail.photoUrl) {
+            <img [src]="detail.photoUrl" [alt]="detail.title" class="report-modal-img" />
+          }
+
+          <div class="report-modal-meta">
+            <div>
+              <span>Lokasi</span><strong>{{ detail.location }}</strong>
+            </div>
+            @if (detail.senderName) {
+              <div>
+                <span>Pengirim</span><strong>{{ detail.senderName }}</strong>
+              </div>
+            }
+            @if (detail.sentAt) {
+              <div>
+                <span>Waktu</span><strong>{{ detail.sentAt }}</strong>
+              </div>
+            }
+            @if (detail.alertLevel) {
+              <div>
+                <span>Kewaspadaan</span><strong>{{ detail.alertLevel }}</strong>
+              </div>
+            }
+          </div>
+
+          <div class="report-modal-desc">
+            <span>Deskripsi Lengkap</span>
+            <p>{{ detail.description || detail.title }}</p>
+          </div>
+        </div>
+      </div>
+    }
 
     <!-- Widget AI Disaster Assistant -->
     <div class="chatbot-container">
