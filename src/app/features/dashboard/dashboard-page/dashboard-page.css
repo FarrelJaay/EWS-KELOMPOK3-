@@ -121,7 +121,6 @@
   align-items: center;
 }
 
-/* Efek banner darurat berkedip saat Trigger Emergency Alert aktif */
 @keyframes emergencyBlink {
   0%,
   100% {
@@ -240,7 +239,6 @@
   font-weight: 600;
 }
 
-/* Tombol Masuk / Keluar di header dashboard */
 .header-statuses a.chip-btn,
 .header-statuses button.chip-btn {
   padding: 7px 14px;
@@ -718,7 +716,7 @@
   text-align: center;
 }
 
-/* Modal Deskripsi Lengkap Saat Item Diklik */
+/* Modal Deskripsi Lengkap & Foto Saat Item Diklik */
 .report-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -775,8 +773,10 @@
 
 .report-modal-img {
   width: 100%;
-  max-height: 240px;
-  object-fit: cover;
+  max-height: 280px;
+  object-fit: contain;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   margin-top: 12px;
 }
@@ -1053,7 +1053,6 @@
   border-color: var(--accent-blue);
 }
 
-/* Active Alerts & Broadcast versi gelap */
 .app-shell.dark-mode .alerts-card {
   background: linear-gradient(180deg, #2b1418 0%, #1e293b 64px);
 }
@@ -1084,7 +1083,6 @@
   color: #e2e8f0;
 }
 
-/* Citizen Crowd-Source Reports versi gelap */
 .app-shell.dark-mode #reports-panel {
   background: linear-gradient(180deg, #172554 0%, #1e293b 100%);
   border-color: #1d4ed8;
@@ -1136,6 +1134,11 @@
   color: #e2e8f0;
 }
 
+.app-shell.dark-mode .report-modal-img {
+  background-color: #020617;
+  border-color: #334155;
+}
+
 .app-shell.dark-mode .report-modal-meta {
   background-color: #1e293b;
   border-color: #334155;
@@ -1145,7 +1148,6 @@
   color: #cbd5e1;
 }
 
-/* Form & Input versi gelap */
 .app-shell.dark-mode .select-group select,
 .app-shell.dark-mode .chatbot-input-row input {
   background-color: #0f172a;
@@ -1153,7 +1155,6 @@
   color: #f1f5f9;
 }
 
-/* Chatbot versi gelap */
 .app-shell.dark-mode .chatbot-window {
   background-color: #1e293b;
   border-color: #334155;

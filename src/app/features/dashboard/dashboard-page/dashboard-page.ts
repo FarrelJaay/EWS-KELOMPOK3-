@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, timeout } from 'rxjs';
 import { Auth } from '../../../core/services/auth';
+import { LaporanService } from '../../../core/services/laporan';
 import { HazardMapComponent } from '../hazard-map/hazard-map.component';
 
 export interface AlertItem {
@@ -43,12 +43,11 @@ export interface ChatMessage {
   styleUrl: './dashboard-page.css',
 })
 export class DashboardPage implements OnInit, OnDestroy {
-  private http = inject(HttpClient, { optional: true });
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
+  private laporanService = inject(LaporanService);
   auth = inject(Auth);
 
-  private readonly REPORT_API_URL = 'http://localhost:8080/api/reports';
   protected readonly title = signal('LUMAJANG-RESILIENT');
 
   // Status kebencanaan sesuai konsep laporan PBL
@@ -101,7 +100,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     },
   ];
 
-  crowdReports: CitizenReportItem[] = [
+  private readonly defaultCrowdReports: CitizenReportItem[] = [
     {
       id: 101,
       title: 'Aliran Keruh & Debit Meningkat di Hulu',
@@ -130,6 +129,8 @@ export class DashboardPage implements OnInit, OnDestroy {
     },
   ];
 
+  crowdReports: CitizenReportItem[] = [...this.defaultCrowdReports];
+
   ngOnInit(): void {
     this.loadCrowdReports();
   }
@@ -139,53 +140,35 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   loadCrowdReports(): void {
-    if (!this.http) return;
+    const cached = this.laporanService.getCachedReports();
+    this.mergeReports(cached);
 
-    this.http
-      .get<any[]>(this.REPORT_API_URL)
+    this.laporanService
+      .getReports()
       .pipe(
-        timeout(3000),
-        catchError(() => of(null)),
+        timeout(4500),
+        catchError(() => of(cached)),
       )
       .subscribe((rows) => {
-        if (!Array.isArray(rows) || rows.length === 0) return;
-
-        const rawHazard = (val: unknown): 'Erupsi' | 'Lahar' | 'Kekeringan' => {
-          const s = String(val ?? '').toLowerCase();
-          if (s.includes('erupsi')) return 'Erupsi';
-          if (s.includes('kering')) return 'Kekeringan';
-          return 'Lahar';
-        };
-
-        this.crowdReports = rows.map((item, idx) => {
-          const title = item?.title ?? item?.judul ?? item?.shortSummary ?? 'Laporan Lapangan';
-          const description = item?.description ?? item?.deskripsi ?? title;
-          const photo = item?.photoUrl ?? item?.fotoUrl;
-          const resolvedPhoto =
-            typeof photo === 'string' && photo.trim()
-              ? photo.startsWith('data:') || photo.startsWith('http')
-                ? photo
-                : `http://localhost:8080${photo}`
-              : undefined;
-
-          return {
-            id: item?.id ?? `rep-${idx}`,
-            title,
-            description,
-            location: item?.location ?? item?.lokasi ?? item?.namaWilayah ?? 'Kab. Lumajang',
-            hazardType: rawHazard(item?.hazardType ?? item?.jenisBencana),
-            alertLevel: item?.alertLevel ?? item?.tingkatKewaspadaan,
-            senderName: item?.senderName ?? item?.namaPelapor ?? 'Warga Lumajang',
-            sentAt: item?.sentAt ?? item?.waktuLaporan,
-            aiVerified: Boolean(item?.aiVerified ?? true),
-            imageLabel:
-              item?.imageLabel ?? `Foto ${rawHazard(item?.hazardType ?? item?.jenisBencana)}`,
-            photoUrl: resolvedPhoto,
-          };
-        });
-
+        this.mergeReports(Array.isArray(rows) ? rows : cached);
         this.cdr.detectChanges();
       });
+  }
+
+  private mergeReports(incoming: CitizenReportItem[]): void {
+    const combined = [...incoming, ...this.defaultCrowdReports];
+    const seen = new Set<string>();
+    const unique: CitizenReportItem[] = [];
+
+    for (const item of combined) {
+      const key = String(item.id);
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(item);
+      }
+    }
+
+    this.crowdReports = unique;
   }
 
   openReportDetail(report: CitizenReportItem): void {

@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
-import { Observable, catchError, map, of, switchMap, tap, timeout } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap, tap, timeout } from 'rxjs';
 import { CitizenReportItem } from '../../features/dashboard/dashboard-page/dashboard-page';
 
 export interface CreateReportPayload {
@@ -77,17 +77,59 @@ export class LaporanService {
     localStorage.setItem(this.LOCAL_CACHE_KEY, JSON.stringify(updated));
   }
 
+  private attachPhotoFromBackend(report: CitizenReportItem): Observable<CitizenReportItem> {
+    if (!isPlatformBrowser(this.platformId) || typeof report.id !== 'number') {
+      return of(report);
+    }
+
+    const headers = this.getAuthHeaders(false);
+    return this.http.get<any[]>(`${this.LAPORAN_URL}/${report.id}/lampiran`, { headers }).pipe(
+      timeout(3500),
+      switchMap((lampiranList) => {
+        const first = Array.isArray(lampiranList) ? lampiranList[0] : null;
+        if (!first || first.id == null) {
+          return of(report);
+        }
+
+        return this.http
+          .get(`${this.LAPORAN_URL}/${report.id}/lampiran/${first.id}/file`, {
+            headers,
+            responseType: 'blob',
+          })
+          .pipe(
+            timeout(4500),
+            map((blob) => ({
+              ...report,
+              photoUrl: URL.createObjectURL(blob),
+              imageLabel: first.namaFile ?? report.imageLabel,
+            })),
+            catchError(() => of(report)),
+          );
+      }),
+      catchError(() => of(report)),
+    );
+  }
+
   getReports(): Observable<CitizenReportItem[]> {
     const cached = this.getCachedReports();
+    const cachedById = new Map(cached.map((c) => [String(c.id), c]));
 
     return this.http
       .get<any[]>(`${this.LAPORAN_URL}/saya`, { headers: this.getAuthHeaders(false) })
       .pipe(
         timeout(4000),
-        map((rows) => {
-          if (!Array.isArray(rows)) return cached;
-          const mapped = rows.map((item, idx) => this.mapApiToCitizenReport(item, idx));
-          return mapped.length > 0 ? mapped : cached;
+        switchMap((rows) => {
+          if (!Array.isArray(rows) || rows.length === 0) {
+            return of(cached);
+          }
+
+          const baseItems = rows.map((item, idx) =>
+            this.mapApiToCitizenReport(item, idx, cachedById.get(String(item?.id))),
+          );
+
+          return forkJoin(baseItems.map((rep) => this.attachPhotoFromBackend(rep))).pipe(
+            catchError(() => of(baseItems)),
+          );
         }),
         catchError(() => of(cached)),
       );
@@ -143,18 +185,11 @@ export class LaporanService {
               })
               .pipe(
                 timeout(8000),
-                map((lampiranRes) => {
-                  const lampiranId = lampiranRes?.id;
-                  const fileUrl =
-                    lampiranId != null
-                      ? `${this.LAPORAN_URL}/${createdId}/lampiran/${lampiranId}/file`
-                      : fallbackItem.photoUrl;
-                  return {
-                    ...mappedBase,
-                    photoUrl: fileUrl ?? fallbackItem.photoUrl,
-                    imageLabel: lampiranRes?.namaFile ?? payload.photoFile!.name,
-                  };
-                }),
+                map((lampiranRes) => ({
+                  ...mappedBase,
+                  photoUrl: payload.photoPreviewUrl ?? mappedBase.photoUrl,
+                  imageLabel: lampiranRes?.namaFile ?? payload.photoFile!.name,
+                })),
                 catchError(() => of(mappedBase)),
               );
           }
