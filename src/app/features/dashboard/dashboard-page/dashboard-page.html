@@ -359,8 +359,7 @@
       </aside>
     </main>
 
-    <!-- Modal Deskripsi Lengkap Saat Item Diklik -->
-    @if (selectedReport; as detail) {
+   @if (selectedReport; as detail) {
       <div class="report-modal-backdrop" (click)="closeReportDetail()">
         <div class="report-modal-card" (click)="$event.stopPropagation()">
           <div class="report-modal-header">
@@ -371,7 +370,7 @@
                   <span class="tag-verified">AI Validated</span>
                 }
               </div>
-              <h3>{{ detail.title }}</h3>
+              <h3>{{ isEditingReport ? 'Edit Laporan Warga' : detail.title }}</h3>
             </div>
             <button
               type="button"
@@ -383,39 +382,123 @@
             </button>
           </div>
 
-          @if (detail.photoUrl) {
-            <img [src]="detail.photoUrl" [alt]="detail.title" class="report-modal-img" />
-          }
+          @if (!isEditingReport) {
+            <!-- MODE BACA (READ) -->
+            @if (detail.photoUrl) {
+              <img [src]="detail.photoUrl" [alt]="detail.title" class="report-modal-img" />
+            }
 
-          <div class="report-modal-meta">
-            <div>
-              <span>Lokasi</span><strong>{{ detail.location }}</strong>
+            <div class="report-modal-meta">
+              <div>
+                <span>Lokasi</span><strong>{{ detail.location }}</strong>
+              </div>
+              @if (detail.senderName) {
+                <div>
+                  <span>Pengirim</span><strong>{{ detail.senderName }}</strong>
+                </div>
+              }
+              @if (detail.sentAt) {
+                <div>
+                  <span>Waktu</span><strong>{{ detail.sentAt }}</strong>
+                </div>
+              }
+              @if (detail.alertLevel) {
+                <div>
+                  <span>Kewaspadaan</span><strong>{{ detail.alertLevel }}</strong>
+                </div>
+              }
             </div>
-            @if (detail.senderName) {
-              <div>
-                <span>Pengirim</span><strong>{{ detail.senderName }}</strong>
-              </div>
-            }
-            @if (detail.sentAt) {
-              <div>
-                <span>Waktu</span><strong>{{ detail.sentAt }}</strong>
-              </div>
-            }
-            @if (detail.alertLevel) {
-              <div>
-                <span>Kewaspadaan</span><strong>{{ detail.alertLevel }}</strong>
-              </div>
-            }
-          </div>
 
-          <div class="report-modal-desc">
-            <span>Deskripsi Lengkap</span>
-            <p>{{ detail.description || detail.title }}</p>
-          </div>
+            <div class="report-modal-desc">
+              <span>Deskripsi Lengkap</span>
+              <p>{{ detail.description || detail.title }}</p>
+            </div>
+
+            <div class="report-modal-actions">
+              <button type="button" class="btn-modal-delete" (click)="deleteReport(detail)">
+                🗑️ Hapus Laporan
+              </button>
+              <button type="button" class="btn-primary-sm" (click)="startEditReport(detail)">
+                ✏️ Edit Laporan
+              </button>
+            </div>
+          } @else {
+            <!-- MODE EDIT (UPDATE) -->
+            <form class="report-edit-form" (ngSubmit)="saveEditedReport()">
+              <div class="select-group">
+                <label for="editTitle">Judul Laporan</label>
+                <input
+                  id="editTitle"
+                  type="text"
+                  [(ngModel)]="editReportForm.title"
+                  name="editTitle"
+                  required
+                />
+              </div>
+
+              <div class="select-group">
+                <label for="editLocation">Lokasi Kejadian</label>
+                <input
+                  id="editLocation"
+                  type="text"
+                  [(ngModel)]="editReportForm.location"
+                  name="editLocation"
+                  required
+                />
+              </div>
+
+              <div class="report-edit-row">
+                <div class="select-group">
+                  <label for="editHazard">Jenis Bencana</label>
+                  <select id="editHazard" [(ngModel)]="editReportForm.hazardType" name="editHazard">
+                    <option value="Lahar">Lahar</option>
+                    <option value="Erupsi">Erupsi</option>
+                    <option value="Kekeringan">Kekeringan</option>
+                  </select>
+                </div>
+
+                <div class="select-group">
+                  <label for="editLevel">Tingkat Kewaspadaan</label>
+                  <select id="editLevel" [(ngModel)]="editReportForm.alertLevel" name="editLevel">
+                    <option value="Waspada">Waspada</option>
+                    <option value="Siaga">Siaga</option>
+                    <option value="Awas">Awas</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="select-group">
+                <label for="editDesc">Deskripsi Lengkap</label>
+                <textarea
+                  id="editDesc"
+                  rows="3"
+                  [(ngModel)]="editReportForm.description"
+                  name="editDesc"
+                ></textarea>
+              </div>
+
+              <label class="edit-verify-check">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="editReportForm.aiVerified"
+                  name="editAiVerified"
+                />
+                <span>Tervalidasi AI / Posko (AI Validated)</span>
+              </label>
+
+              <div class="report-modal-actions">
+                <button type="button" class="btn-secondary-sm" (click)="cancelEditReport()">
+                  Batal
+                </button>
+                <button type="submit" class="btn-primary-sm" [disabled]="isSavingReportEdit">
+                  {{ isSavingReportEdit ? 'Menyimpan...' : 'Simpan Perubahan' }}
+                </button>
+              </div>
+            </form>
+          }
         </div>
       </div>
     }
-
     <!-- Widget AI Disaster Assistant -->
     <div class="chatbot-container">
       @if (isChatbotOpen) {

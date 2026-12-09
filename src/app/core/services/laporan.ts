@@ -58,13 +58,22 @@ export class LaporanService {
     return headers;
   }
 
-  getCachedReports(): CitizenReportItem[] {
+ getCachedReports(): CitizenReportItem[] {
     if (!isPlatformBrowser(this.platformId)) return [];
     try {
       const raw = localStorage.getItem(this.LOCAL_CACHE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+
+      // Bersihkan URL blob: lama yang sudah mati agar tidak muncul ikon gambar rusak
+      return parsed.map((item) => ({
+        ...item,
+        photoUrl:
+          typeof item?.photoUrl === 'string' && item.photoUrl.startsWith('blob:')
+            ? undefined
+            : item?.photoUrl,
+      }));
     } catch {
       return [];
     }
@@ -72,8 +81,49 @@ export class LaporanService {
 
   saveToCache(report: CitizenReportItem): void {
     if (!isPlatformBrowser(this.platformId)) return;
-    const current = this.getCachedReports().filter((item) => item.id !== report.id);
-    const updated = [report, ...current].slice(0, 30);
+    const safeReport: CitizenReportItem = {
+      ...report,
+      photoUrl: report.photoUrl?.startsWith('blob:') ? undefined : report.photoUrl,
+    };
+    const current = this.getCachedReports().filter((item) => item.id !== safeReport.id);
+    const updated = [safeReport, ...current].slice(0, 30);
+    localStorage.setItem(this.LOCAL_CACHE_KEY, JSON.stringify(updated));
+  }
+
+  private fileToThumbnailDataUrl(file: File): Promise<string | undefined> {
+    return new Promise((resolve) => {
+      if (!isPlatformBrowser(this.platformId)) {
+        resolve(undefined);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 480;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(typeof reader.result === 'string' ? reader.result : undefined);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = () => resolve(undefined);
+        img.src = String(reader.result);
+      };
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  removeFromCache(id: number | string): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const updated = this.getCachedReports().filter((item) => String(item.id) !== String(id));
     localStorage.setItem(this.LOCAL_CACHE_KEY, JSON.stringify(updated));
   }
 
@@ -135,7 +185,7 @@ export class LaporanService {
       );
   }
 
-  createReport(payload: CreateReportPayload): Observable<CitizenReportItem> {
+ createReport(payload: CreateReportPayload): Observable<CitizenReportItem> {
     const cleanTitle = payload.title.trim().slice(0, 200);
     const cleanDesc = payload.description.trim();
     const formattedDesc = `[Status: ${payload.alertLevel} | Lokasi: ${payload.location.trim() || 'Kab. Lumajang'}] ${cleanDesc}`;
@@ -153,51 +203,120 @@ export class LaporanService {
       longitude: payload.longitude ?? null,
     };
 
-    const fallbackItem: CitizenReportItem = {
-      id: Date.now(),
+    const preparePhoto$ = payload.photoFile
+      ? new Observable<string | undefined>((sub) => {
+          this.fileToThumbnailDataUrl(payload.photoFile!).then((dataUrl) => {
+            sub.next(dataUrl);
+            sub.complete();
+          });
+        })
+      : of(
+          payload.photoPreviewUrl && !payload.photoPreviewUrl.startsWith('blob:')
+            ? payload.photoPreviewUrl
+            : undefined,
+        );
+
+    return preparePhoto$.pipe(
+      switchMap((persistentPhotoUrl) => {
+        const fallbackItem: CitizenReportItem = {
+          id: Date.now(),
+          title: cleanTitle,
+          description: cleanDesc,
+          location: payload.location.trim() || 'Kab. Lumajang',
+          hazardType: this.normalizeHazard(payload.hazardType),
+          alertLevel: payload.alertLevel === 'Darurat' ? 'Awas' : payload.alertLevel,
+          senderName: payload.senderName?.trim() || 'Warga Lumajang',
+          sentAt: new Date().toLocaleString('id-ID'),
+          aiVerified: false,
+          imageLabel: payload.photoFile ? payload.photoFile.name : `Lampiran ${payload.hazardType}`,
+          photoUrl: persistentPhotoUrl,
+        };
+
+        return this.http
+          .post<any>(this.LAPORAN_URL, requestBody, { headers: this.getAuthHeaders(true) })
+          .pipe(
+            timeout(6000),
+            switchMap((createdRes) => {
+              const createdId = createdRes?.id;
+              const mappedBase = this.mapApiToCitizenReport(createdRes, 0, fallbackItem);
+
+              if (payload.photoFile && createdId != null) {
+                const formData = new FormData();
+                formData.append('file', payload.photoFile, payload.photoFile.name);
+
+                return this.http
+                  .post<any>(`${this.LAPORAN_URL}/${createdId}/lampiran`, formData, {
+                    headers: this.getAuthHeaders(false),
+                  })
+                  .pipe(
+                    timeout(8000),
+                    map((lampiranRes) => ({
+                      ...mappedBase,
+                      photoUrl: persistentPhotoUrl ?? mappedBase.photoUrl,
+                      imageLabel: lampiranRes?.namaFile ?? payload.photoFile!.name,
+                    })),
+                    catchError(() => of(mappedBase)),
+                  );
+              }
+
+              return of(mappedBase);
+            }),
+            catchError(() => of(fallbackItem)),
+            tap((saved) => this.saveToCache(saved)),
+          );
+      }),
+    );
+  }
+
+  updateReport(id: number | string, updated: CitizenReportItem): Observable<CitizenReportItem> {
+    const cleanTitle = updated.title.trim().slice(0, 200);
+    const cleanDesc = (updated.description || updated.title).trim();
+    const level = updated.alertLevel ?? 'Waspada';
+    const loc = updated.location.trim() || 'Kab. Lumajang';
+    const formattedDesc = `[Status: ${level} | Lokasi: ${loc}] ${cleanDesc}`;
+
+    const requestBody: LaporanWargaRequestBody = {
+      idJenisBencana: this.resolveJenisBencanaId(null, updated.hazardType),
+      idWilayah: null,
+      judul: cleanTitle,
+      deskripsi: formattedDesc,
+      latitude: null,
+      longitude: null,
+    };
+
+    const nextItem: CitizenReportItem = {
+      ...updated,
       title: cleanTitle,
       description: cleanDesc,
-      location: payload.location.trim() || 'Kab. Lumajang',
-      hazardType: this.normalizeHazard(payload.hazardType),
-      alertLevel: payload.alertLevel === 'Darurat' ? 'Awas' : payload.alertLevel,
-      senderName: payload.senderName?.trim() || 'Warga Lumajang',
-      sentAt: new Date().toLocaleString('id-ID'),
-      aiVerified: false,
-      imageLabel: payload.photoFile ? payload.photoFile.name : `Lampiran ${payload.hazardType}`,
-      photoUrl: payload.photoPreviewUrl ?? undefined,
+      location: loc,
     };
 
     return this.http
-      .post<any>(this.LAPORAN_URL, requestBody, { headers: this.getAuthHeaders(true) })
+      .put<any>(`${this.LAPORAN_URL}/${id}`, requestBody, {
+        headers: this.getAuthHeaders(true),
+      })
       .pipe(
         timeout(6000),
-        switchMap((createdRes) => {
-          const createdId = createdRes?.id;
-          const mappedBase = this.mapApiToCitizenReport(createdRes, 0, fallbackItem);
-
-          if (payload.photoFile && createdId != null) {
-            const formData = new FormData();
-            formData.append('file', payload.photoFile, payload.photoFile.name);
-
-            return this.http
-              .post<any>(`${this.LAPORAN_URL}/${createdId}/lampiran`, formData, {
-                headers: this.getAuthHeaders(false),
-              })
-              .pipe(
-                timeout(8000),
-                map((lampiranRes) => ({
-                  ...mappedBase,
-                  photoUrl: payload.photoPreviewUrl ?? mappedBase.photoUrl,
-                  imageLabel: lampiranRes?.namaFile ?? payload.photoFile!.name,
-                })),
-                catchError(() => of(mappedBase)),
-              );
-          }
-
-          return of(mappedBase);
-        }),
-        catchError(() => of(fallbackItem)),
+        map((res) => this.mapApiToCitizenReport(res, 0, nextItem)),
+        catchError(() => of(nextItem)),
         tap((saved) => this.saveToCache(saved)),
+      );
+  }
+
+  deleteReport(id: number | string): Observable<void> {
+    this.removeFromCache(id);
+
+    if (typeof id !== 'number') {
+      return of(void 0);
+    }
+
+    return this.http
+      .delete<void>(`${this.LAPORAN_URL}/${id}`, {
+        headers: this.getAuthHeaders(false),
+      })
+      .pipe(
+        timeout(6000),
+        catchError(() => of(void 0)),
       );
   }
 

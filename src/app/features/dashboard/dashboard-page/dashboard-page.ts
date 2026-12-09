@@ -72,6 +72,26 @@ export class DashboardPage implements OnInit, OnDestroy {
   // Laporan terpilih untuk modal deskripsi lengkap
   selectedReport: CitizenReportItem | null = null;
 
+  isEditingReport = false;
+  isSavingReportEdit = false;
+  private deletedReportIds = new Set<string>();
+
+  editReportForm: {
+    title: string;
+    location: string;
+    hazardType: 'Erupsi' | 'Lahar' | 'Kekeringan';
+    alertLevel: 'Waspada' | 'Siaga' | 'Awas';
+    description: string;
+    aiVerified: boolean;
+  } = {
+    title: '',
+    location: '',
+    hazardType: 'Lahar',
+    alertLevel: 'Waspada',
+    description: '',
+    aiVerified: true,
+  };
+
   isChatbotOpen = true;
   chatInput = '';
   chatMessages: ChatMessage[] = [
@@ -162,7 +182,7 @@ export class DashboardPage implements OnInit, OnDestroy {
 
     for (const item of combined) {
       const key = String(item.id);
-      if (!seen.has(key)) {
+      if (!seen.has(key) && !this.deletedReportIds.has(key)) {
         seen.add(key);
         unique.push(item);
       }
@@ -173,12 +193,91 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   openReportDetail(report: CitizenReportItem): void {
     this.selectedReport = report;
+    this.isEditingReport = false;
     this.cdr.detectChanges();
   }
 
   closeReportDetail(): void {
     this.selectedReport = null;
+    this.isEditingReport = false;
     this.cdr.detectChanges();
+  }
+
+  startEditReport(report: CitizenReportItem): void {
+    this.editReportForm = {
+      title: report.title,
+      location: report.location,
+      hazardType: report.hazardType,
+      alertLevel: report.alertLevel ?? 'Waspada',
+      description: report.description || report.title,
+      aiVerified: report.aiVerified,
+    };
+    this.isEditingReport = true;
+    this.cdr.detectChanges();
+  }
+
+  cancelEditReport(): void {
+    this.isEditingReport = false;
+    this.cdr.detectChanges();
+  }
+
+  saveEditedReport(): void {
+    if (
+      !this.selectedReport ||
+      !this.editReportForm.title.trim() ||
+      !this.editReportForm.location.trim()
+    ) {
+      return;
+    }
+
+    const targetId = this.selectedReport.id;
+    const updatedItem: CitizenReportItem = {
+      ...this.selectedReport,
+      title: this.editReportForm.title.trim(),
+      location: this.editReportForm.location.trim(),
+      hazardType: this.editReportForm.hazardType,
+      alertLevel: this.editReportForm.alertLevel,
+      description: this.editReportForm.description.trim(),
+      aiVerified: this.editReportForm.aiVerified,
+    };
+
+    this.isSavingReportEdit = true;
+    this.crowdReports = this.crowdReports.map((item) =>
+      String(item.id) === String(targetId) ? updatedItem : item,
+    );
+    this.selectedReport = updatedItem;
+    this.isEditingReport = false;
+    this.isSavingReportEdit = false;
+    this.cdr.detectChanges();
+
+    this.laporanService
+      .updateReport(targetId, updatedItem)
+      .pipe(
+        timeout(4000),
+        catchError(() => of(updatedItem)),
+      )
+      .subscribe();
+  }
+
+  deleteReport(report: CitizenReportItem): void {
+    const confirmed =
+      typeof window !== 'undefined'
+        ? window.confirm(`Hapus laporan "${report.title}"?`)
+        : true;
+    if (!confirmed) return;
+
+    const targetKey = String(report.id);
+    this.deletedReportIds.add(targetKey);
+    this.crowdReports = this.crowdReports.filter((item) => String(item.id) !== targetKey);
+    this.closeReportDetail();
+
+    this.laporanService
+      .deleteReport(report.id)
+      .pipe(
+        timeout(4000),
+        catchError(() => of(void 0)),
+      )
+      .subscribe();
   }
 
   logout(): void {
