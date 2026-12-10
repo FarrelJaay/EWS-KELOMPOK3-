@@ -12,8 +12,8 @@ import { Auth } from '../../../core/services/auth';
   styleUrl: './login.css',
 })
 export class Login {
-  private auth = inject(Auth);
-  private router = inject(Router);
+  private readonly auth = inject(Auth);
+  private readonly router = inject(Router);
 
   email = '';
   kataSandi = '';
@@ -21,7 +21,7 @@ export class Login {
   errorMessage = '';
 
   onSubmit(): void {
-    if (!this.email.trim() || !this.kataSandi.trim()) {
+    if (!this.email.trim() || !this.kataSandi) {
       this.errorMessage = 'Email dan kata sandi wajib diisi.';
       return;
     }
@@ -30,13 +30,29 @@ export class Login {
     this.errorMessage = '';
 
     this.auth.login(this.email.trim(), this.kataSandi).subscribe({
-      next: () => {
+      next: (response) => {
         this.isLoading = false;
-        this.router.navigate(['/']);
+        if (response.pengguna.peran === 'ADMIN') {
+          void this.router.navigateByUrl('/admin');
+        } else if (response.pengguna.peran === 'WARGA') {
+          void this.router.navigateByUrl('/user');
+        } else {
+          this.auth.logout();
+          this.errorMessage = 'Role akun tidak dikenal. Hubungi administrator.';
+        }
       },
-      error: (err) => {
+      error: (error) => {
         this.isLoading = false;
-        this.errorMessage = err?.error?.message || 'Login gagal. Periksa email dan kata sandi.';
+        if (error?.status === 401) {
+          this.errorMessage = 'Email atau kata sandi salah.';
+        } else if (error?.status === 0) {
+          this.errorMessage = 'Backend tidak dapat dihubungi. Pastikan server aktif.';
+        } else {
+          this.errorMessage =
+            error?.error?.detail ||
+            error?.error?.message ||
+            `Login gagal (HTTP ${error?.status ?? 'tidak diketahui'}).`;
+        }
       },
     });
   }

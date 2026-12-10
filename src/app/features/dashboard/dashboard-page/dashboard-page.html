@@ -13,7 +13,9 @@
       <a class="nav-item active" href="#dashboard-top">Dashboard & Peta</a>
       <a class="nav-item" href="#alerts-panel">Alert & Broadcast</a>
       <a class="nav-item" href="#reports-panel">Laporan Warga</a>
-      <a class="nav-item" href="#operator-panel">Panel Operator</a>
+      @if (auth.hasRole('ADMIN')) {
+        <a class="nav-item" href="#operator-panel">Panel Operator</a>
+      }
       <a class="nav-item" href="#berita-panel">Berita Alam</a>
     </nav>
 
@@ -29,16 +31,26 @@
     @if (isEmergencyTriggered) {
       <div class="emergency-banner emergency-banner-active">
         <span>
-          🚨 PERINGATAN DARURAT AKTIF: {{ selectedEventType.toUpperCase() }} — AUTOMATED EMERGENCY
+          🚨 PERINGATAN DARURAT AKTIF: {{ (activeAlerts[0]?.hazardType ?? selectedEventType).toUpperCase() }} — AUTOMATED EMERGENCY
           BROADCAST DIPICU
         </span>
         <div class="emergency-banner-actions">
-          <button type="button" class="btn-light-sm" (click)="toggleSirenMute()">
-            {{ isSirenMuted ? '🔇 Nyalakan Sirine' : '🔊 Bisukan Sirine' }}
-          </button>
-          <button type="button" class="btn-light-sm" (click)="triggerEmergencyAlert()">
-            Matikan Status Darurat
-          </button>
+          @if (auth.hasRole('WARGA')) {
+            @if (!sirenNotificationsEnabled) {
+              <button type="button" class="btn-light-sm" (click)="enableSirenNotifications()">
+                🔊 Aktifkan Suara Peringatan
+              </button>
+            } @else {
+              <button type="button" class="btn-light-sm" (click)="toggleSirenMute()">
+                {{ isSirenMuted ? '🔊 Nyalakan Sirine' : '🔇 Bisukan Sirine' }}
+              </button>
+            }
+          }
+          @if (auth.hasRole('ADMIN')) {
+            <button type="button" class="btn-light-sm" (click)="nonaktifkanPeringatanTerbaru()">
+              Matikan Status Darurat
+            </button>
+          }
         </div>
       </div>
     }
@@ -151,7 +163,8 @@
           </div>
         </div>
 
-        <!-- Panel Kontrol Simulasi & Trigger Darurat -->
+        <!-- Panel Kontrol Simulasi & Trigger Darurat: khusus ADMIN -->
+        @if (auth.hasRole('ADMIN')) {
         <div class="card operator-card" id="operator-panel">
           <div class="card-header">
             <div>
@@ -164,9 +177,17 @@
           </div>
 
           <div class="operator-controls">
-            <button type="button" class="btn-emergency" (click)="triggerEmergencyAlert()">
-              {{ isEmergencyTriggered ? 'Nonaktifkan Emergency Alert' : 'Trigger Emergency Alert' }}
+            <button
+              type="button"
+              class="btn-emergency"
+              [disabled]="isCreatingAlert"
+              (click)="triggerEmergencyAlert()"
+            >
+              {{ isCreatingAlert ? 'Mengirim Peringatan...' : 'Trigger Emergency Alert' }}
             </button>
+            @if (alertError) {
+              <p class="berita-error" role="alert">{{ alertError }}</p>
+            }
 
             <div class="select-group">
               <label for="eventTypeSelect">Jenis Kejadian</label>
@@ -195,6 +216,7 @@
             </div>
           </div>
         </div>
+        }
 
         <!-- Panel Berita Kondisi Alam Lumajang (Persis di bawah Control Panel) -->
         <div class="card berita-section" id="berita-panel">
@@ -203,9 +225,11 @@
               <h2>Berita &amp; Kondisi Alam Lumajang</h2>
               <p>Update kekeringan, angin kencang, hujan/lahar, dan kerusakan wilayah setempat</p>
             </div>
-            <button type="button" class="berita-btn-primary" (click)="openCreateBerita()">
-              + Tambah Berita
-            </button>
+            @if (auth.hasRole('ADMIN')) {
+              <button type="button" class="berita-btn-primary" (click)="openCreateBerita()">
+                + Tambah Berita
+              </button>
+            }
           </div>
 
           <div class="berita-categories">
@@ -263,20 +287,22 @@
                         >
                           Baca
                         </button>
-                        <button
-                          type="button"
-                          class="berita-btn-sm"
-                          (click)="openEditBerita(item, $event)"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          class="berita-btn-sm danger"
-                          (click)="deleteBerita(item, $event)"
-                        >
-                          Hapus
-                        </button>
+                        @if (auth.hasRole('ADMIN')) {
+                          <button
+                            type="button"
+                            class="berita-btn-sm"
+                            (click)="openEditBerita(item, $event)"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            class="berita-btn-sm danger"
+                            (click)="deleteBerita(item, $event)"
+                          >
+                            Hapus
+                          </button>
+                        }
                       </div>
                     </div>
                   </div>
@@ -312,10 +338,24 @@
                 <p>Peringatan dini & siaran darurat wilayah Lumajang</p>
               </div>
             </div>
-            <span class="alerts-count-pill">{{ activeAlerts.length }} Aktif</span>
+            <div class="alerts-heading-actions">
+              <span class="alerts-count-pill">{{ activeAlerts.length }} Aktif</span>
+              @if (auth.hasRole('WARGA') && !sirenNotificationsEnabled) {
+                <button type="button" class="btn-broadcast" (click)="enableSirenNotifications()">
+                  🔊 Aktifkan Suara
+                </button>
+              }
+            </div>
           </div>
 
+          @if (alertError) {
+            <div class="berita-error" role="alert">{{ alertError }}</div>
+          }
+
           <div class="alert-list">
+            @if (activeAlerts.length === 0) {
+              <div class="berita-state">Belum ada peringatan aktif dari server.</div>
+            }
             @for (item of activeAlerts; track item.id) {
               <div
                 class="alert-row"
@@ -375,29 +415,15 @@
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  class="btn-broadcast"
-                  [class.btn-broadcast--urgent]="
-                    item.level === 'Warning' && item.statusTag !== 'Terkirim'
-                  "
-                  [class.btn-broadcast--sent]="item.statusTag === 'Terkirim'"
-                  (click)="broadcastAlert(item)"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    aria-hidden="true"
+                @if (auth.hasRole('ADMIN')) {
+                  <button
+                    type="button"
+                    class="btn-broadcast btn-broadcast--urgent"
+                    (click)="nonaktifkanPeringatan(item)"
                   >
-                    <path d="M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2z" />
-                    <path d="M16 8a5 5 0 0 1 0 8" />
-                  </svg>
-                  <span>{{ item.statusTag === 'Terkirim' ? 'Terkirim' : 'Kirim Broadcast' }}</span>
-                </button>
+                    Nonaktifkan
+                  </button>
+                }
               </div>
             }
           </div>
@@ -407,7 +433,9 @@
         <div class="card" id="reports-panel">
           <div class="card-header crowd-header">
             <h2>Citizen Crowd-Source Reports</h2>
-            <a routerLink="/lapor" class="btn-lapor-link">+ Buat Laporan</a>
+            @if (auth.hasRole('WARGA')) {
+              <a routerLink="/lapor" class="btn-lapor-link">+ Buat Laporan</a>
+            }
           </div>
 
           <div class="report-list">
@@ -428,6 +456,9 @@
                 <div class="report-body">
                   <div class="report-top">
                     <span class="tag-hazard">{{ rep.hazardType }}</span>
+                    @if (rep.statusVerifikasi) {
+                      <span class="tag-verified">{{ rep.statusVerifikasi }}</span>
+                    }
                     @if (rep.aiVerified) {
                       <span class="tag-verified">AI Validated</span>
                     }
@@ -440,19 +471,18 @@
             }
           </div>
 
-          <div class="report-form-cta">
-            <span>Ingin melaporkan kondisi bencana di lapangan?</span>
-            <a routerLink="/lapor" class="btn-primary-sm report-form-cta-btn">
-              Buka Form Pengisian Laporan
-            </a>
-          </div>
+          @if (auth.hasRole('WARGA')) {
+            <div class="report-form-cta">
+              <span>Ingin melaporkan kondisi bencana di lapangan?</span>
+              <a routerLink="/lapor" class="btn-primary-sm report-form-cta-btn">
+                Buka Form Pengisian Laporan
+              </a>
+            </div>
+          }
         </div>
       </aside>
     </main>
 
-<<<<<<< Updated upstream
-   @if (selectedReport; as detail) {
-=======
     <!-- Modal Detail Baca Berita -->
     @if (selectedBeritaDetail; as detail) {
       <div class="berita-modal-overlay" (click)="closeBeritaDetail()">
@@ -488,7 +518,7 @@
     }
 
     <!-- Modal Form Tambah / Edit Berita -->
-    @if (showBeritaFormModal) {
+    @if (auth.hasRole('ADMIN') && showBeritaFormModal) {
       <div class="berita-modal-overlay" (click)="closeBeritaForm()">
         <div class="berita-modal-card" (click)="$event.stopPropagation()">
           <div class="berita-modal-header">
@@ -593,7 +623,6 @@
 
     <!-- Modal Deskripsi Lengkap Saat Item Diklik -->
     @if (selectedReport; as detail) {
->>>>>>> Stashed changes
       <div class="report-modal-backdrop" (click)="closeReportDetail()">
         <div class="report-modal-card" (click)="$event.stopPropagation()">
           <div class="report-modal-header">
@@ -648,14 +677,16 @@
               <p>{{ detail.description || detail.title }}</p>
             </div>
 
-            <div class="report-modal-actions">
-              <button type="button" class="btn-modal-delete" (click)="deleteReport(detail)">
-                🗑️ Hapus Laporan
-              </button>
-              <button type="button" class="btn-primary-sm" (click)="startEditReport(detail)">
-                ✏️ Edit Laporan
-              </button>
-            </div>
+            @if (auth.hasRole('ADMIN') && detail.statusVerifikasi === 'MENUNGGU') {
+              <div class="report-modal-actions">
+                <button type="button" class="btn-primary-sm" (click)="verifikasiLaporan(detail, 'DIVERIFIKASI')">
+                  Verifikasi Laporan
+                </button>
+                <button type="button" class="btn-modal-delete" (click)="verifikasiLaporan(detail, 'DITOLAK')">
+                  Tolak Laporan
+                </button>
+              </div>
+            }
           } @else {
             <!-- MODE EDIT (UPDATE) -->
             <form class="report-edit-form" (ngSubmit)="saveEditedReport()">
