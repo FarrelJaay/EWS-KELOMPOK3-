@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { isPlatformBrowser } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { Observable, of } from 'rxjs';
 
 export interface BeritaAlam {
   id: number;
@@ -24,69 +25,51 @@ export interface BeritaFormPayload {
   foto?: File | null;
 }
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class BeritaService {
   private readonly baseUrl = 'http://localhost:8080/api/berita';
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    @Inject(PLATFORM_ID) private platformId: object,
+  ) {}
 
-  private getAuthHeaders(): HttpHeaders {
-    const token =
-      localStorage.getItem('token') ||
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('jwt') ||
-      '';
-    return token ? new HttpHeaders({ Authorization: `Bearer ${token}` }) : new HttpHeaders();
+  private get isBrowser(): boolean {
+    return isPlatformBrowser(this.platformId);
   }
 
   getAllBerita(): Observable<BeritaAlam[]> {
-    return this.http.get<BeritaAlam[]>(this.baseUrl, {
-      headers: this.getAuthHeaders(),
-    });
+    if (!this.isBrowser) return of([]);
+    // Authorization dipasang oleh authInterceptor dari Auth.getToken().
+    return this.http.get<BeritaAlam[]>(this.baseUrl);
   }
 
   createBerita(payload: BeritaFormPayload): Observable<BeritaAlam> {
-    const formData = this.buildFormData(payload);
-    return this.http.post<BeritaAlam>(this.baseUrl, formData, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.post<BeritaAlam>(this.baseUrl, this.buildFormData(payload));
   }
 
   updateBerita(id: number, payload: BeritaFormPayload): Observable<BeritaAlam> {
-    const formData = this.buildFormData(payload);
-    return this.http.put<BeritaAlam>(`${this.baseUrl}/${id}`, formData, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.put<BeritaAlam>(`${this.baseUrl}/${id}`, this.buildFormData(payload));
   }
 
   deleteBerita(id: number): Observable<unknown> {
-    return this.http.delete(`${this.baseUrl}/${id}`, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.delete(`${this.baseUrl}/${id}`);
   }
 
-  getFotoBlob(id: number): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/${id}/foto`, {
-      headers: this.getAuthHeaders(),
-      responseType: 'blob',
-    });
+  getFotoBlob(id: number): Observable<Blob | null> {
+    if (!this.isBrowser) return of(null);
+    return this.http.get(`${this.baseUrl}/${id}/foto`, { responseType: 'blob' });
   }
 
   private buildFormData(payload: BeritaFormPayload): FormData {
-    const fd = new FormData();
-    fd.append('judul', payload.judul.trim());
-    fd.append('kategori', payload.kategori.trim());
-    fd.append('wilayahNama', payload.wilayahNama.trim());
-    fd.append('ringkasanDampak', payload.ringkasanDampak.trim());
-    fd.append('deskripsi', payload.deskripsi.trim());
-    if (payload.sumber && payload.sumber.trim()) {
-      fd.append('sumber', payload.sumber.trim());
-    }
-    if (payload.foto) {
-      fd.append('foto', payload.foto);
-    }
-    return fd;
+    const formData = new FormData();
+    formData.append('judul', payload.judul.trim());
+    formData.append('kategori', payload.kategori.trim());
+    formData.append('wilayahNama', payload.wilayahNama.trim());
+    formData.append('ringkasanDampak', payload.ringkasanDampak.trim());
+    formData.append('deskripsi', payload.deskripsi.trim());
+    if (payload.sumber?.trim()) formData.append('sumber', payload.sumber.trim());
+    if (payload.foto) formData.append('foto', payload.foto);
+    return formData;
   }
 }

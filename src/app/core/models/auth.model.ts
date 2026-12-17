@@ -1,4 +1,4 @@
-export type UserRole = 'WARGA' | 'ADMIN' | 'PETUGAS';
+export type UserRole = 'ADMIN' | 'WARGA';
 
 export interface Pengguna {
   id: number;
@@ -19,8 +19,8 @@ export interface RegisterRequest {
 
 export interface LoginResponse {
   accessToken: string;
-  tokenType: string; // "Bearer"
-  expiresIn: number; // 900 (15 menit)
+  tokenType: string;
+  expiresIn: number;
   pengguna: Pengguna;
 }
 
@@ -28,11 +28,11 @@ export interface LaporanResponse {
   id: number;
   namaPelapor: string;
   namaJenisBencana: string;
-  namaWilayah: string;
+  namaWilayah: string | null;
   judul: string;
   deskripsi: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   statusVerifikasi: 'MENUNGGU' | 'DIVERIFIKASI' | 'DITOLAK' | string;
   catatanPetugas: string | null;
   waktuLaporan: string;
