@@ -450,9 +450,6 @@
       </aside>
     </main>
 
-<<<<<<< Updated upstream
-   @if (selectedReport; as detail) {
-=======
     <!-- Modal Detail Baca Berita -->
     @if (selectedBeritaDetail; as detail) {
       <div class="berita-modal-overlay" (click)="closeBeritaDetail()">
@@ -591,9 +588,8 @@
       </div>
     }
 
-    <!-- Modal Deskripsi Lengkap Saat Item Diklik -->
+    <!-- Modal Deskripsi Lengkap & Edit Laporan Warga Saat Item Diklik -->
     @if (selectedReport; as detail) {
->>>>>>> Stashed changes
       <div class="report-modal-backdrop" (click)="closeReportDetail()">
         <div class="report-modal-card" (click)="$event.stopPropagation()">
           <div class="report-modal-header">
@@ -733,6 +729,7 @@
         </div>
       </div>
     }
+
     <!-- Widget AI Disaster Assistant -->
     <div class="chatbot-container">
       @if (isChatbotOpen) {

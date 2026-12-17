@@ -73,10 +73,8 @@ export class DashboardPage implements OnInit, OnDestroy {
   selectedOperatorRole = 'Operator Posko / BPBD';
   simulationMode = 'Kekeringan';
 
-  // Laporan terpilih untuk modal deskripsi lengkap
+  // Laporan terpilih untuk modal deskripsi lengkap & edit
   selectedReport: CitizenReportItem | null = null;
-
-<<<<<<< Updated upstream
   isEditingReport = false;
   isSavingReportEdit = false;
   private deletedReportIds = new Set<string>();
@@ -95,7 +93,8 @@ export class DashboardPage implements OnInit, OnDestroy {
     alertLevel: 'Waspada',
     description: '',
     aiVerified: true,
-=======
+  };
+
   // State Berita Kondisi Alam Lumajang (CRUD + Filter + Foto)
   beritaList: BeritaAlam[] = [];
   filteredBeritaList: BeritaAlam[] = [];
@@ -122,7 +121,6 @@ export class DashboardPage implements OnInit, OnDestroy {
     sumber: 'BPBD / Tim Pantau Lumajang',
     foto: null as File | null,
     fotoPreviewUrl: '',
->>>>>>> Stashed changes
   };
 
   isChatbotOpen = true;
@@ -501,9 +499,7 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   deleteReport(report: CitizenReportItem): void {
     const confirmed =
-      typeof window !== 'undefined'
-        ? window.confirm(`Hapus laporan "${report.title}"?`)
-        : true;
+      typeof window !== 'undefined' ? window.confirm(`Hapus laporan "${report.title}"?`) : true;
     if (!confirmed) return;
 
     const targetKey = String(report.id);
